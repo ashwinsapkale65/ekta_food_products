@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bookmark,
   CheckCircle2,
+  Clock,
   CreditCard,
   MessageCircle,
   Minus,
@@ -314,7 +315,7 @@ export function CheckoutPage() {
                 <Wallet className="h-5 w-5 text-[var(--ekta-primary)]" />
                 <div>
                   <div className="font-semibold text-sm">Cash on Delivery (COD)</div>
-                  <div className="text-xs text-[var(--ekta-muted)]">Pay comfortably with cash or UPI when your pasta arrives.</div>
+                  <div className="text-xs text-[var(--ekta-muted)]">Pay comfortably with cash or UPI when your order arrives.</div>
                 </div>
               </label>
             )}
@@ -361,12 +362,18 @@ export function CheckoutPage() {
               <div className="flex justify-between text-xs text-[var(--ekta-muted)]"><span>Included GST</span><span className="font-mono-num">{formatINR(cart.tax_paise, settings.currencySymbol)}</span></div>
               <div className="flex justify-between font-bold text-xl pt-3 border-t border-[var(--ekta-border)]"><span>Total Payable</span><span className="font-mono-num">{formatINR(cart.total_paise, settings.currencySymbol)}</span></div>
             </div>
+            <div className="rounded-2xl bg-[#FDF5E3] border border-[#E6C993] px-4 py-3 flex items-start gap-2.5 text-xs text-[#6B4A14]">
+              <Clock className="h-4 w-4 shrink-0 mt-0.5 text-[#B87714]" />
+              <span>
+                <strong>Delivery Time Notice:</strong> Receiving your order can take a <strong>minimum of 1½ hours (1 hour 30 minutes)</strong> from the time your order is placed.
+              </span>
+            </div>
             <button disabled={submitting} type="submit" className="btn-brand w-full py-4 text-base font-semibold cursor-pointer disabled:opacity-55">
               {submitting ? 'Placing Your Order…' : `Place Order • ${formatINR(cart.total_paise, settings.currencySymbol)}`}
             </button>
             <div className="flex items-center justify-center gap-4 text-[11px] text-[var(--ekta-muted)] pt-1">
               <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" /> Server-verified stock & price</span>
-              <span className="inline-flex items-center gap-1"><Truck className="h-3.5 w-3.5" /> Fast dispatch</span>
+              <span className="inline-flex items-center gap-1"><Truck className="h-3.5 w-3.5" /> Min. 1.5 hrs delivery</span>
             </div>
           </div>
         </aside>
@@ -389,6 +396,14 @@ export function OrderConfirmationPage() {
       .then((d) => setOrder(d.order))
       .catch(() => {});
   }, [orderNumber, email]);
+
+  const earliestTimeText = (() => {
+    const raw = order?.placed_at;
+    const base = raw ? new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`) : new Date();
+    if (Number.isNaN(base.getTime())) return null;
+    const earliest = new Date(base.getTime() + 90 * 60 * 1000);
+    return earliest.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+  })();
 
   const whatsappOrderUrl = buildWhatsAppUrl(
     settings.whatsapp,
@@ -419,6 +434,18 @@ export function OrderConfirmationPage() {
         <p className="text-[var(--ekta-muted)] mt-3">
           Your order <span className="font-mono-num font-bold text-[#241A15]">{orderNumber}</span> has been placed successfully.
         </p>
+
+        <div className="mt-6 rounded-2xl bg-[#FDF5E3] border border-[#E6C993] px-5 py-4 flex items-start gap-3 text-left text-sm text-[#6B4A14]">
+          <Clock className="h-5 w-5 shrink-0 mt-0.5 text-[#B87714]" />
+          <div>
+            <div className="font-bold">Estimated Delivery: Minimum 1½ Hours (90 mins)</div>
+            <p className="text-xs sm:text-sm mt-0.5 leading-relaxed">
+              Please allow <strong>at least 1 hour 30 minutes</strong> from the time you placed your order to receive it
+              {earliestTimeText ? <> — earliest expected around <strong>{earliestTimeText}</strong></> : null}.
+              Thank you for your patience!
+            </p>
+          </div>
+        </div>
 
         {order && (
           <div className="mt-8 text-left bg-[#FAF5EB] rounded-2xl p-6 border border-[var(--ekta-border)] space-y-4">

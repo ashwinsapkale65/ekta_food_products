@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, ExternalLink, PackageSearch } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, PackageSearch } from 'lucide-react';
 import { api } from '../lib/api';
 import { ORDER_STATUS_META, ORDER_TIMELINE_STEPS } from '../shared/constants';
 import { formatINR } from '../shared/money';
@@ -85,6 +85,23 @@ export function TrackOrderPage() {
               {result.status_label}
             </span>
           </div>
+
+          {activeStep >= 0 && result.status !== 'delivered' && (
+            <div className="rounded-2xl bg-[#FDF5E3] border border-[#E6C993] px-4 py-3 flex items-start gap-2.5 text-xs text-[#6B4A14]">
+              <Clock className="h-4 w-4 shrink-0 mt-0.5 text-[#B87714]" />
+              <span>
+                Please note: receiving your order can take a <strong>minimum of 1½ hours (1 hour 30 minutes)</strong> from when you placed it
+                {(() => {
+                  const raw = result.placed_at as string | undefined;
+                  if (!raw) return null;
+                  const base = new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`);
+                  if (Number.isNaN(base.getTime())) return null;
+                  const earliest = new Date(base.getTime() + 90 * 60 * 1000);
+                  return <> — earliest expected around <strong>{earliest.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })}</strong></>;
+                })()}.
+              </span>
+            </div>
+          )}
 
           {activeStep >= 0 && (
             <div className="overflow-x-auto pb-2">
