@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Heart, ShoppingBag, Star, Check } from 'lucide-react';
+import { Eye, Heart, Minus, Plus, ShoppingBag, Star } from 'lucide-react';
 import type { Product } from '../shared/types';
 import { discountPercent, formatINR } from '../shared/money';
 import { useStore } from '../context/StoreContext';
 
 export function ProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleWishlist, wishlistIds, setQuickViewProduct, settings } = useStore();
+  const { cart, addToCart, updateCartItem, removeCartItem, toggleWishlist, wishlistIds, setQuickViewProduct, settings } = useStore();
   const defaultVariant = product.variants.find((v) => v.is_default === 1) || product.variants[0];
   const [selectedVariantId, setSelectedVariantId] = useState<number | undefined>(defaultVariant?.id);
-  const [justAdded, setJustAdded] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const variant = product.variants.find((v) => v.id === selectedVariantId) || defaultVariant;
   if (!variant) return null;
@@ -17,16 +17,46 @@ export function ProductCard({ product }: { product: Product }) {
   const off = discountPercent(variant.mrp_paise, variant.sale_price_paise);
   const inStock = variant.available_qty > 0;
   const isWishlisted = wishlistIds.has(product.id);
+  const cartItem = cart?.items.find((it) => it.variant_id === variant.id);
+  const qtyInCart = cartItem?.quantity ?? 0;
   const img1 = product.images[0]?.url || product.primary_image || '/images/cat-penne.jpg';
   const img2 = product.images[1]?.url;
 
   const handleAdd = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!inStock) return;
-    await addToCart(variant.id, 1, `${product.name} (${variant.label})`);
-    setJustAdded(true);
-    setTimeout(() => setJustAdded(false), 1200);
+    if (!inStock || busy) return;
+    setBusy(true);
+    try {
+      await addToCart(variant.id, 1, `${product.name} (${variant.label})`, false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleInc = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!cartItem || busy || cartItem.quantity >= variant.available_qty) return;
+    setBusy(true);
+    try {
+      await updateCartItem(cartItem.id, { quantity: cartItem.quantity + 1 });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDec = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!cartItem || busy) return;
+    setBusy(true);
+    try {
+      if (cartItem.quantity <= 1) await removeCartItem(cartItem.id);
+      else await updateCartItem(cartItem.id, { quantity: cartItem.quantity - 1 });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -97,7 +127,7 @@ export function ProductCard({ product }: { product: Product }) {
         )}
       </div>
 
-      <div className="p-4 flex flex-col flex-1">
+      <div className="p-3 sm:p-4 flex flex-col flex-1">
         <div className="flex items-center justify-between gap-2 text-xs text-[var(--ekta-muted)] mb-1">
           <span className="truncate font-medium">{product.category_name || product.product_line_name || 'Product'}</span>
           {product.review_count > 0 ? (
@@ -121,20 +151,25 @@ export function ProductCard({ product }: { product: Product }) {
         {/* Variant selector pills */}
         {product.variants.length > 0 && (
           <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {product.variants.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => setSelectedVariantId(v.id)}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium border transition-colors cursor-pointer ${
-                  v.id === variant.id
-                    ? 'bg-[#241A15] text-[#FAF5EB] border-[#241A15]'
-                    : 'bg-transparent text-[var(--ekta-muted)] border-[var(--ekta-border)] hover:border-[#241A15]'
-                }`}
-              >
-                {v.label}
-              </button>
-            ))}
+            {product.variants.map((v) => {
+              const vQty = cart?.items.find((it) => it.variant_id === v.id)?.quantity ?? 0;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setSelectedVariantId(v.id)}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium border transition-colors cursor-pointer ${
+                    v.id === variant.id
+                      ? 'bg-[#241A15] text-[#FAF5EB] border-[#241A15]'
+                      : vQty > 0
+                      ? 'bg-[#E8F3EA] text-[#1E5B2D] border-[#2F5D3A]/40'
+                      : 'bg-transparent text-[var(--ekta-muted)] border-[var(--ekta-border)] hover:border-[#241A15]'
+                  }`}
+                >
+                  {v.label}{vQty > 0 && v.id !== variant.id ? ` (${vQty})` : ''}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -150,22 +185,38 @@ export function ProductCard({ product }: { product: Product }) {
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={!inStock}
-            onClick={handleAdd}
-            className="btn-brand inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {justAdded ? (
-              <>
-                <Check className="h-3.5 w-3.5" /> Added
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="h-3.5 w-3.5" /> {inStock ? 'Add' : 'Sold Out'}
-              </>
-            )}
-          </button>
+          {qtyInCart > 0 && cartItem ? (
+            <div className="inline-flex items-center rounded-full bg-[var(--ekta-primary)] text-white shadow-sm overflow-hidden shrink-0">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleDec}
+                aria-label={`Remove one ${product.name}`}
+                className="h-8 w-7 sm:w-8 flex items-center justify-center hover:bg-black/15 active:bg-black/25 transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+              <span className="min-w-[18px] sm:min-w-[22px] text-center text-xs font-bold font-mono-num">{qtyInCart}</span>
+              <button
+                type="button"
+                disabled={busy || qtyInCart >= variant.available_qty}
+                onClick={handleInc}
+                aria-label={`Add one more ${product.name}`}
+                className="h-8 w-7 sm:w-8 flex items-center justify-center hover:bg-black/15 active:bg-black/25 transition-colors disabled:opacity-45 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!inStock || busy}
+              onClick={handleAdd}
+              className="btn-brand inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <ShoppingBag className="h-3.5 w-3.5" /> {inStock ? 'Add' : 'Sold Out'}
+            </button>
+          )}
         </div>
       </div>
     </article>

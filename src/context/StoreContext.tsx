@@ -44,7 +44,7 @@ interface StoreContextValue {
   setQuickViewProduct: (p: Product | null) => void;
   wishlistIds: Set<number>;
   addToCart: (variantId: number, qty?: number, productName?: string, openDrawer?: boolean) => Promise<void>;
-  bulkAddToCart: (items: Array<{ variant_id: number; quantity: number }>) => Promise<void>;
+  bulkAddToCart: (items: Array<{ variant_id: number; quantity: number }>, openDrawer?: boolean) => Promise<void>;
   updateCartItem: (itemId: number, payload: { quantity?: number; saved_for_later?: boolean }) => Promise<void>;
   removeCartItem: (itemId: number) => Promise<void>;
   applyCoupon: (code: string) => Promise<boolean>;
@@ -112,10 +112,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const toast = useCallback((message: string, type: Toast['type'] = 'success') => {
     const id = crypto.randomUUID();
-    setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
+    setToasts((prev) => [...prev.slice(-1), { id, message, type }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3400);
+    }, 2200);
   }, []);
 
   const refreshBootstrap = useCallback(async (preview = false) => {
@@ -186,7 +186,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [refreshBootstrap, refreshCart, refreshUser]);
 
   const addToCart = useCallback(
-    async (variantId: number, qty = 1, productName?: string, openDrawer = true) => {
+    async (variantId: number, qty = 1, productName?: string, openDrawer = false) => {
       try {
         const data = await api<{ cart: CartSummary }>('/api/cart/items', {
           method: 'POST',
@@ -204,15 +204,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const bulkAddToCart = useCallback(
-    async (items: Array<{ variant_id: number; quantity: number }>) => {
+    async (items: Array<{ variant_id: number; quantity: number }>, openDrawer = false) => {
       try {
         const data = await api<{ cart: CartSummary }>('/api/cart/items/bulk', {
           method: 'POST',
           body: JSON.stringify({ items }),
         });
         setCart(data.cart);
-        toast('Added recipe pasta to your cart!', 'success');
-        setCartOpen(true);
+        toast('Added items to your cart!', 'success');
+        if (openDrawer) setCartOpen(true);
       } catch (err) {
         toast(err instanceof Error ? err.message : 'Unable to add items', 'error');
       }
@@ -331,7 +331,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     >
       {children}
       {/* Toast Notifications */}
-      <div className="no-print fixed bottom-5 right-5 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+      <div className="no-print fixed bottom-24 sm:bottom-5 right-4 sm:right-5 left-4 sm:left-auto z-[120] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none">
         {toasts.map((t) => (
           <div
             key={t.id}

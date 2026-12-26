@@ -29,7 +29,7 @@ interface ReviewRow {
 
 export function ProductDetailPage() {
   const { slug } = useParams();
-  const { addToCart, toggleWishlist, wishlistIds, settings, toast } = useStore();
+  const { cart, setCartOpen, addToCart, toggleWishlist, wishlistIds, settings, toast } = useStore();
   const [product, setProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [selectedImg, setSelectedImg] = useState(0);
@@ -243,7 +243,7 @@ export function ProductDetailPage() {
                 </div>
                 <button
                   disabled={!inStock}
-                  onClick={() => addToCart(variant.id, qty, `${product.name} (${variant.label})`)}
+                  onClick={() => addToCart(variant.id, qty, `${product.name} (${variant.label})`, false)}
                   className="btn-brand flex-1 min-w-[180px] py-3 px-6 text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-45 cursor-pointer"
                 >
                   <ShoppingBag className="h-4 w-4" /> {inStock ? 'Add to Cart' : 'Out of Stock'}
@@ -443,15 +443,24 @@ export function ProductDetailPage() {
 
       {/* Mobile Sticky Add to Cart */}
       {variant && (
-        <div className="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--ekta-surface)]/95 backdrop-blur-md border-t border-[var(--ekta-border)] px-4 py-3 flex items-center justify-between gap-3">
-          <div>
-            <div className="font-mono-num text-lg font-bold leading-none">{formatINR(variant.sale_price_paise, settings.currencySymbol)}</div>
+        <div className="sm:hidden fixed inset-x-0 bottom-0 z-40 bg-[var(--ekta-surface)]/95 backdrop-blur-md border-t border-[var(--ekta-border)] px-4 py-3 flex items-center justify-between gap-2.5">
+          <div className="shrink-0">
+            <div className="font-mono-num text-base font-bold leading-none">{formatINR(variant.sale_price_paise, settings.currencySymbol)}</div>
             <div className="text-[11px] text-[var(--ekta-muted)]">{variant.label}</div>
           </div>
+          {cart && cart.item_count > 0 && (
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="rounded-full bg-[#241A15] text-white px-3.5 py-3 text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ShoppingBag className="h-3.5 w-3.5" /> Cart ({cart.item_count})
+            </button>
+          )}
           <button
             disabled={!inStock}
-            onClick={() => addToCart(variant.id, qty, `${product.name} (${variant.label})`)}
-            className="btn-brand flex-1 py-3 text-sm font-semibold disabled:opacity-45"
+            onClick={() => addToCart(variant.id, qty, `${product.name} (${variant.label})`, false)}
+            className="btn-brand flex-1 py-3 text-sm font-semibold disabled:opacity-45 cursor-pointer"
           >
             {inStock ? 'Add to Cart' : 'Out of Stock'}
           </button>

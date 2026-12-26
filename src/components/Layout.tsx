@@ -98,7 +98,7 @@ function QuickViewModal() {
               <button
                 disabled={variant.available_qty < 1}
                 onClick={async () => {
-                  await addToCart(variant.id, qty, quickViewProduct.name, true);
+                  await addToCart(variant.id, qty, quickViewProduct.name, false);
                   setQuickViewProduct(null);
                 }}
                 className="btn-brand flex-1 py-3 px-5 text-sm font-semibold disabled:opacity-50 cursor-pointer"
@@ -288,6 +288,15 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
+  const isProductPage = location.pathname.startsWith('/product/');
+  const hideMobileCartBar =
+    isProductPage ||
+    location.pathname.startsWith('/cart') ||
+    location.pathname.startsWith('/checkout') ||
+    location.pathname.startsWith('/order-confirmation') ||
+    location.pathname.startsWith('/admin');
+  const showMobileCartBar = !hideMobileCartBar && Boolean(cart && cart.item_count > 0);
+  const mobileBarActive = showMobileCartBar || isProductPage;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -474,7 +483,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
 
       {/* Footer */}
       <footer
-        className={`no-print ${
+        className={`no-print ${mobileBarActive ? 'pb-20 sm:pb-0' : ''} ${
           theme.footerStyle === 'warm-cream'
             ? 'bg-[#F2E7D3] text-[#241A15] border-t border-[#E3D4BC]'
             : 'bg-[#1F1612] text-[#F5ECDF]'
@@ -543,6 +552,36 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
 
       <MiniCartDrawer />
       <QuickViewModal />
+
+      {/* Sticky Mobile Cart Bar — lets shoppers add multiple items freely before reviewing cart */}
+      {showMobileCartBar && cart && (
+        <div className="no-print sm:hidden fixed inset-x-3 bottom-3 z-40">
+          <button
+            type="button"
+            onClick={() => setCartOpen(true)}
+            className="w-full flex items-center justify-between gap-3 rounded-2xl bg-[#241A15] text-[#FAF5EB] px-4 py-3 shadow-2xl border border-white/10 active:scale-[0.99] transition-transform cursor-pointer"
+          >
+            <div className="text-left min-w-0">
+              <div className="flex items-center gap-2 text-sm font-bold leading-tight">
+                <span>
+                  {cart.item_count} {cart.item_count === 1 ? 'item' : 'items'}
+                </span>
+                <span className="opacity-40">•</span>
+                <span className="font-mono-num">{formatINR(cart.total_paise, settings.currencySymbol)}</span>
+              </div>
+              <div className="text-[11px] text-[#E6D6BE] truncate mt-0.5">
+                {cart.amount_to_free_shipping_paise <= 0
+                  ? 'Free delivery unlocked!'
+                  : `Add ${formatINR(cart.amount_to_free_shipping_paise, settings.currencySymbol)} more for free delivery`}
+              </div>
+            </div>
+            <span className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[var(--ekta-primary)] text-white px-3.5 py-2 text-xs font-bold">
+              View Cart <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </button>
+        </div>
+      )}
+
       {(() => {
         const waUrl = buildWhatsAppUrl(
           settings.whatsapp,
@@ -554,7 +593,9 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
             target="_blank"
             rel="noreferrer"
             aria-label="Chat on WhatsApp"
-            className="no-print fixed bottom-5 left-5 z-40 h-12 w-12 rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105"
+            className={`no-print fixed left-4 sm:left-5 z-40 h-12 w-12 rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white shadow-lg flex items-center justify-center transition-all hover:scale-105 ${
+              mobileBarActive ? 'bottom-24 sm:bottom-5' : 'bottom-5'
+            }`}
           >
             <MessageCircle className="h-6 w-6" />
           </a>

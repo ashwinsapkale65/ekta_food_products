@@ -296,7 +296,7 @@ export function AccountPage() {
                     <Link to={`/track-order?order=${o.order_number}`} className="btn-outline-brand px-4 py-1.5 text-xs font-semibold">Track</Link>
                     {o.items && o.items.some((i) => i.variant_id) && (
                       <button
-                        onClick={() => bulkAddToCart(o.items!.filter((i) => i.variant_id).map((i) => ({ variant_id: i.variant_id!, quantity: i.quantity })))}
+                        onClick={() => bulkAddToCart(o.items!.filter((i) => i.variant_id).map((i) => ({ variant_id: i.variant_id!, quantity: i.quantity })), true)}
                         className="btn-brand px-4 py-1.5 text-xs font-semibold cursor-pointer"
                       >
                         Reorder
