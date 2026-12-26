@@ -135,8 +135,8 @@ export function ProductLinePage() {
         </div>
       </section>
 
-      {/* Categories inside this Product Line */}
-      {categories.length > 0 && (
+      {/* Categories inside this Product Line (shown only for multi-category lines) */}
+      {line.slug !== 'popcorn' && categories.length > 1 && (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-14">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
             <h2 className="font-display text-3xl sm:text-4xl font-bold">Browse {line.name} Categories</h2>
