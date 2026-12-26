@@ -28,7 +28,7 @@ export function OffersPage() {
       <div className="text-center max-w-2xl mx-auto">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--ekta-primary)]">Savings & Bundles</p>
         <h1 className="font-display text-4xl sm:text-6xl font-bold mt-2">Offers & Combo Packs</h1>
-        <p className="text-[var(--ekta-muted)] mt-3">Save more on family pasta boxes, festival deals, and coupon codes.</p>
+        <p className="text-[var(--ekta-muted)] mt-3">Save more on family boxes, festival deals, and coupon codes.</p>
       </div>
 
       {data.coupons.length > 0 && (

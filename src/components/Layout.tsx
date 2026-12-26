@@ -239,7 +239,7 @@ function MiniCartDrawer() {
                   <input
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value)}
-                    placeholder="Coupon code (e.g. PASTA10)"
+                    placeholder="Enter coupon code"
                     className="w-full rounded-full border border-[var(--ekta-border)] bg-[#FAF5EB] pl-8 pr-3 py-2 text-xs outline-none focus:border-[var(--ekta-primary)]"
                   />
                 </div>
@@ -420,7 +420,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search pasta, popcorn, combos, snacks..."
+                placeholder="Search products, flavors, combos..."
                 className="flex-1 bg-transparent text-sm outline-none py-1"
               />
               <button type="submit" className="btn-brand px-4 py-1.5 text-xs font-semibold cursor-pointer">Search</button>

@@ -38,7 +38,7 @@ export function CartPage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center">
         <div className="text-6xl mb-4">🍝</div>
-        <h1 className="font-display text-4xl font-bold">Your pasta cart is empty</h1>
+        <h1 className="font-display text-4xl font-bold">Your cart is empty</h1>
         <p className="text-[var(--ekta-muted)] mt-2">Time to explore our golden shapes, combos, and recipe favorites.</p>
         <Link to="/shop" className="btn-brand inline-flex items-center gap-2 mt-7 px-7 py-3.5 text-sm font-semibold">
           Start Shopping <ArrowRight className="h-4 w-4" />
@@ -222,7 +222,7 @@ export function CheckoutPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
         <h1 className="font-display text-3xl font-bold">Your cart is empty</h1>
-        <Link to="/shop" className="btn-brand inline-block mt-6 px-6 py-3 text-sm font-semibold">Explore Pasta</Link>
+        <Link to="/shop" className="btn-brand inline-block mt-6 px-6 py-3 text-sm font-semibold">Explore Products</Link>
       </div>
     );
   }

@@ -90,25 +90,40 @@ publicRoutes.get('/categories', async (c) => {
   return c.json({ categories });
 });
 
-// Products listing with search, filter, sort
+// Products listing with search, filter, sort + dynamic available weights for selected line
 publicRoutes.get('/products', async (c) => {
   const q = c.req.query();
-  const products = await getProducts(c.env.DB, {
-    search: q.search,
-    categorySlug: q.category,
-    lineSlug: q.line,
-    minPrice: q.minPrice ? Number(q.minPrice) : undefined,
-    maxPrice: q.maxPrice ? Number(q.maxPrice) : undefined,
-    weight: q.weight,
-    inStock: q.inStock === '1' || q.inStock === 'true',
-    bestseller: q.bestseller === '1',
-    newArrival: q.newArrival === '1',
-    featured: q.featured === '1',
-    sort: q.sort,
-    limit: q.limit ? Number(q.limit) : 48,
-    offset: q.offset ? Number(q.offset) : 0,
-  });
-  return c.json({ products });
+  const [products, weightsRes] = await Promise.all([
+    getProducts(c.env.DB, {
+      search: q.search,
+      categorySlug: q.category,
+      lineSlug: q.line,
+      minPrice: q.minPrice ? Number(q.minPrice) : undefined,
+      maxPrice: q.maxPrice ? Number(q.maxPrice) : undefined,
+      weight: q.weight,
+      inStock: q.inStock === '1' || q.inStock === 'true',
+      bestseller: q.bestseller === '1',
+      newArrival: q.newArrival === '1',
+      featured: q.featured === '1',
+      sort: q.sort,
+      limit: q.limit ? Number(q.limit) : 48,
+      offset: q.offset ? Number(q.offset) : 0,
+    }),
+    c.env.DB.prepare(
+      `SELECT v.label, MIN(v.weight_grams) as wg
+       FROM product_variants v
+       JOIN products p ON p.id = v.product_id
+       LEFT JOIN product_lines pl ON pl.id = p.product_line_id
+       WHERE v.is_active = 1 AND p.is_visible = 1 AND p.is_archived = 0
+         AND (p.product_line_id IS NULL OR pl.is_visible = 1)
+         ${q.line ? 'AND pl.slug = ?' : ''}
+       GROUP BY v.label
+       ORDER BY wg ASC, v.label ASC`
+    )
+      .bind(...(q.line ? [q.line] : []))
+      .all<{ label: string }>(),
+  ]);
+  return c.json({ products, availableWeights: weightsRes.results.map((r) => r.label) });
 });
 
 // Product detail by slug

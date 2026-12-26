@@ -77,7 +77,7 @@ export function RegisterPage() {
     <div className="mx-auto max-w-md px-4 py-16">
       <div className="surface-card p-8 space-y-6">
         <div className="text-center">
-          <h1 className="font-display text-3xl font-bold">Join the Pasta Table</h1>
+          <h1 className="font-display text-3xl font-bold">Create Your Account</h1>
           <p className="text-sm text-[var(--ekta-muted)] mt-1">Create an account for faster checkout and easy order tracking.</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -176,7 +176,7 @@ export function WishlistPage() {
         <div className="surface-card p-12 text-center">
           <div className="text-4xl mb-3">💛</div>
           <h2 className="font-display text-2xl font-bold">No favorites saved yet</h2>
-          <Link to="/shop" className="btn-brand inline-block mt-5 px-6 py-3 text-sm font-semibold">Explore Pasta</Link>
+          <Link to="/shop" className="btn-brand inline-block mt-5 px-6 py-3 text-sm font-semibold">Explore Products</Link>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
@@ -265,7 +265,7 @@ export function AccountPage() {
           {orders.length === 0 ? (
             <div className="surface-card p-10 text-center">
               <p className="text-[var(--ekta-muted)]">You haven't placed any orders yet.</p>
-              <Link to="/shop" className="btn-brand inline-block mt-4 px-6 py-2.5 text-sm font-semibold">Shop Pasta</Link>
+              <Link to="/shop" className="btn-brand inline-block mt-4 px-6 py-2.5 text-sm font-semibold">Shop Products</Link>
             </div>
           ) : (
             orders.map((o) => {

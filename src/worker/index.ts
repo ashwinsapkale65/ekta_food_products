@@ -78,8 +78,16 @@ app.get('/sitemap.xml', async (c) => {
   const base = (c.env.SITE_URL || new URL(c.req.url).origin).replace(/\/$/, '');
   const [productLines, products, categories, recipes, pages] = await Promise.all([
     c.env.DB.prepare('SELECT slug, updated_at FROM product_lines WHERE is_visible = 1').all<{ slug: string; updated_at: string }>(),
-    c.env.DB.prepare('SELECT slug, updated_at FROM products WHERE is_visible = 1 AND is_archived = 0').all<{ slug: string; updated_at: string }>(),
-    c.env.DB.prepare('SELECT slug, updated_at FROM categories WHERE is_visible = 1').all<{ slug: string; updated_at: string }>(),
+    c.env.DB.prepare(
+      `SELECT p.slug, p.updated_at FROM products p
+       LEFT JOIN product_lines pl ON pl.id = p.product_line_id
+       WHERE p.is_visible = 1 AND p.is_archived = 0 AND (p.product_line_id IS NULL OR pl.is_visible = 1)`
+    ).all<{ slug: string; updated_at: string }>(),
+    c.env.DB.prepare(
+      `SELECT c.slug, c.updated_at FROM categories c
+       LEFT JOIN product_lines pl ON pl.id = c.product_line_id
+       WHERE c.is_visible = 1 AND (c.product_line_id IS NULL OR pl.is_visible = 1)`
+    ).all<{ slug: string; updated_at: string }>(),
     c.env.DB.prepare('SELECT slug, updated_at FROM recipes WHERE is_visible = 1').all<{ slug: string; updated_at: string }>(),
     c.env.DB.prepare("SELECT slug, updated_at FROM website_pages WHERE status = 'published' AND page_type = 'custom'").all<{ slug: string; updated_at: string }>(),
   ]);

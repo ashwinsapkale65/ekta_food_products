@@ -11,6 +11,7 @@ export function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { categories, productLines } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
+  const [availableWeights, setAvailableWeights] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -32,8 +33,11 @@ export function ShopPage() {
     if (sort) qs.set('sort', sort);
     if (weight) qs.set('weight', weight);
     if (inStock) qs.set('inStock', '1');
-    api<{ products: Product[] }>(`/api/products?${qs.toString()}`)
-      .then((d) => setProducts(d.products))
+    api<{ products: Product[]; availableWeights?: string[] }>(`/api/products?${qs.toString()}`)
+      .then((d) => {
+        setProducts(d.products);
+        setAvailableWeights(d.availableWeights || []);
+      })
       .finally(() => setLoading(false));
   }, [activeCategory, activeLine, search, sort, weight, inStock, categories]);
 
@@ -41,10 +45,19 @@ export function ShopPage() {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
+    // Reset stale category & weight filters when switching product line so users never hit an empty mismatch
+    if (key === 'line') {
+      next.delete('category');
+      next.delete('weight');
+    }
     setSearchParams(next);
   };
 
+  const visibleCategories = activeLine
+    ? categories.filter((c) => c.product_line_slug === activeLine)
+    : categories;
   const activeCatObj = categories.find((c) => c.slug === activeCategory);
+  const activeLineObj = productLines.find((pl) => pl.slug === activeLine);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
@@ -52,10 +65,10 @@ export function ShopPage() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--ekta-primary)]">Ekta Pantry</p>
           <h1 className="font-display text-3xl sm:text-5xl font-bold mt-1">
-            {activeCatObj ? activeCatObj.name : search ? `Results for “${search}”` : 'Shop All Products'}
+            {activeCatObj ? activeCatObj.name : activeLineObj ? activeLineObj.name : search ? `Results for “${search}”` : 'Shop All Products'}
           </h1>
           <p className="text-sm text-[var(--ekta-muted)] mt-2 max-w-xl">
-            {activeCatObj?.description || 'Browse every Ekta Food Products line — pasta, snacks, combo boxes, and family packs.'}
+            {activeCatObj?.description || activeLineObj?.description || 'Browse every Ekta Food Products line, flavor, combo box, and family pack.'}
           </p>
         </div>
         <div className="text-xs font-semibold text-[var(--ekta-muted)]">
@@ -70,7 +83,7 @@ export function ShopPage() {
           <input
             value={search}
             onChange={(e) => updateParam('search', e.target.value)}
-            placeholder="Search pasta, popcorn, combos..."
+            placeholder="Search products, flavors, combos..."
             className="w-full rounded-full border border-[var(--ekta-border)] bg-[var(--ekta-surface)] pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[var(--ekta-primary)]"
           />
         </div>
@@ -140,7 +153,7 @@ export function ShopPage() {
               >
                 All Categories
               </button>
-              {categories.map((cat) => (
+              {visibleCategories.map((cat) => (
                 <button
                   key={cat.id}
                   onClick={() => updateParam('category', cat.slug)}
@@ -155,22 +168,24 @@ export function ShopPage() {
             </div>
           </div>
 
-          <div className="surface-card p-5 space-y-3">
-            <h3 className="font-display text-lg font-bold">Pack Weight</h3>
-            <div className="flex flex-wrap gap-2">
-              {['', '200g', '250g', '500g', '1kg'].map((w) => (
-                <button
-                  key={w || 'all'}
-                  onClick={() => updateParam('weight', w)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer ${
-                    weight === w ? 'bg-[#241A15] text-white border-[#241A15]' : 'border-[var(--ekta-border)]'
-                  }`}
-                >
-                  {w || 'All'}
-                </button>
-              ))}
+          {availableWeights.length > 0 && (
+            <div className="surface-card p-5 space-y-3">
+              <h3 className="font-display text-lg font-bold">Pack Weight</h3>
+              <div className="flex flex-wrap gap-2">
+                {['', ...availableWeights].map((w) => (
+                  <button
+                    key={w || 'all'}
+                    onClick={() => updateParam('weight', w)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border cursor-pointer ${
+                      weight === w ? 'bg-[#241A15] text-white border-[#241A15]' : 'border-[var(--ekta-border)]'
+                    }`}
+                  >
+                    {w || 'All'}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="surface-card p-5">
             <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
@@ -196,8 +211,8 @@ export function ShopPage() {
           ) : products.length === 0 ? (
             <div className="surface-card p-12 text-center">
               <div className="text-4xl mb-3">🔍</div>
-              <h3 className="font-display text-2xl font-bold">No pasta matches found</h3>
-              <p className="text-sm text-[var(--ekta-muted)] mt-2">Try clearing your filters or searching for another shape.</p>
+              <h3 className="font-display text-2xl font-bold">No products found</h3>
+              <p className="text-sm text-[var(--ekta-muted)] mt-2">Try clearing your filters or searching for another product or pack size.</p>
               <button onClick={() => setSearchParams(new URLSearchParams())} className="btn-brand mt-5 px-6 py-2.5 text-sm font-semibold cursor-pointer">
                 Reset Filters
               </button>

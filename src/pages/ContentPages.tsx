@@ -291,11 +291,11 @@ export function NotFoundPage() {
   return (
     <div className="mx-auto max-w-xl px-4 py-24 text-center">
       <div className="font-display text-7xl font-bold text-[var(--ekta-primary)]">404</div>
-      <h1 className="font-display text-3xl font-bold mt-2">Oops! That pasta slipped off the fork.</h1>
+      <h1 className="font-display text-3xl font-bold mt-2">Oops! We couldn't find that page.</h1>
       <p className="text-sm text-[var(--ekta-muted)] mt-2">The page you are looking for doesn't exist or may have moved.</p>
       <div className="mt-7 flex justify-center gap-3">
         <Link to="/" className="btn-brand px-6 py-3 text-sm font-semibold">Go Home</Link>
-        <Link to="/shop" className="btn-outline-brand px-6 py-3 text-sm font-semibold">Browse Pasta</Link>
+        <Link to="/shop" className="btn-outline-brand px-6 py-3 text-sm font-semibold">Browse Products</Link>
       </div>
     </div>
   );
