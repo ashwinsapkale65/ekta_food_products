@@ -1,4 +1,4 @@
-﻿-- Seed core RBAC roles, permissions, default theme, settings, navigation, and homepage structure.
+-- Seed core RBAC roles, permissions, default theme, settings, navigation, and homepage structure.
 -- Safe to run on production! Contains NO hardcoded passwords and NO fabricated business statistics.
 
 INSERT OR IGNORE INTO roles (slug, name, description, is_system) VALUES
@@ -51,8 +51,8 @@ WHERE r.slug = 'analytics_viewer';
 -- Default Theme
 INSERT OR IGNORE INTO theme_settings (id, draft_json, published_json) VALUES (
   1,
-  '{"brandName":"Ekta Food Products","tagline":"Every Shape. Every Taste. Every Moment.","logoUrl":"/favicon.svg","faviconUrl":"/favicon.svg","primaryColor":"#C8372D","secondaryColor":"#4A6B3C","accentColor":"#D99B26","backgroundColor":"#FAF5EB","surfaceColor":"#FFFDF9","textColor":"#241A15","headingFont":"Fraunces","bodyFont":"DM Sans","buttonStyle":"pill","borderRadius":"soft","cardStyle":"warm-editorial","headerStyle":"clean","footerStyle":"dark-espresso","announcementEnabled":true,"announcementText":"Free shipping on orders above â‚¹499 â€¢ Use code PASTA10 for 10% off your first order","announcementUrl":"/offers","announcementBg":"#241A15","animationsEnabled":true,"mode":"light"}',
-  '{"brandName":"Ekta Food Products","tagline":"Every Shape. Every Taste. Every Moment.","logoUrl":"/favicon.svg","faviconUrl":"/favicon.svg","primaryColor":"#C8372D","secondaryColor":"#4A6B3C","accentColor":"#D99B26","backgroundColor":"#FAF5EB","surfaceColor":"#FFFDF9","textColor":"#241A15","headingFont":"Fraunces","bodyFont":"DM Sans","buttonStyle":"pill","borderRadius":"soft","cardStyle":"warm-editorial","headerStyle":"clean","footerStyle":"dark-espresso","announcementEnabled":true,"announcementText":"Free shipping on orders above â‚¹499 â€¢ Use code PASTA10 for 10% off your first order","announcementUrl":"/offers","announcementBg":"#241A15","animationsEnabled":true,"mode":"light"}'
+  '{"brandName":"Ekta Food Products","tagline":"Every Shape. Every Taste. Every Moment.","logoUrl":"/favicon.svg","faviconUrl":"/favicon.svg","primaryColor":"#C8372D","secondaryColor":"#4A6B3C","accentColor":"#D99B26","backgroundColor":"#FAF5EB","surfaceColor":"#FFFDF9","textColor":"#241A15","headingFont":"Fraunces","bodyFont":"DM Sans","buttonStyle":"pill","borderRadius":"soft","cardStyle":"warm-editorial","headerStyle":"clean","footerStyle":"dark-espresso","announcementEnabled":true,"announcementText":"Free shipping on orders above ₹499 • Use code PASTA10 for 10% off your first order","announcementUrl":"/offers","announcementBg":"#241A15","animationsEnabled":true,"mode":"light"}',
+  '{"brandName":"Ekta Food Products","tagline":"Every Shape. Every Taste. Every Moment.","logoUrl":"/favicon.svg","faviconUrl":"/favicon.svg","primaryColor":"#C8372D","secondaryColor":"#4A6B3C","accentColor":"#D99B26","backgroundColor":"#FAF5EB","surfaceColor":"#FFFDF9","textColor":"#241A15","headingFont":"Fraunces","bodyFont":"DM Sans","buttonStyle":"pill","borderRadius":"soft","cardStyle":"warm-editorial","headerStyle":"clean","footerStyle":"dark-espresso","announcementEnabled":true,"announcementText":"Free shipping on orders above ₹499 • Use code PASTA10 for 10% off your first order","announcementUrl":"/offers","announcementBg":"#241A15","animationsEnabled":true,"mode":"light"}'
 );
 
 -- Default Navigation Menus
@@ -115,19 +115,19 @@ VALUES (
   'home',
   'published',
   0,
-  'Ekta Food Products â€” Every Shape. Every Taste. Every Moment.',
+  'Ekta Food Products — Every Shape. Every Taste. Every Moment.',
   'Discover delicious pasta shapes, family packs, recipes, and pantry combos from Ekta Food Products.'
 );
 
 -- Seed Default Homepage Sections (both published is_draft=0 and draft is_draft=1)
 INSERT INTO page_sections (page_id, section_key, section_type, title, is_enabled, display_order, config_json, is_draft)
 SELECT p.id, 'hero-main', 'hero', 'Hero Banner', 1, 1,
-'{"slides":[{"id":"s1","eyebrow":"Every Shape. Every Taste. Every Moment.","headline":"Life Is Better With Pasta.","subtext":"Discover delicious pasta for every craving, every recipe and every family moment.","imageUrl":"/images/hero-pasta-feast.jpg","primaryCtaLabel":"Shop Now","primaryCtaUrl":"/shop","secondaryCtaLabel":"Explore Our Pasta","secondaryCtaUrl":"/shop#collection"},{"id":"s2","eyebrow":"Desi Twist â€¢ Italian Heart","headline":"Bold Masala Meets Golden Spirals.","subtext":"From tangy street-style evenings to slow Sunday sauces, our shapes hold every spoonful of flavor.","imageUrl":"/images/hero-masala-pasta.jpg","primaryCtaLabel":"Explore Recipes","primaryCtaUrl":"/recipes","secondaryCtaLabel":"Find Your Mood","secondaryCtaUrl":"/#mood-finder"},{"id":"s3","eyebrow":"Made for Shared Tables","headline":"Every Family Bowl, Worth Remembering.","subtext":"Stock up on family packs and curated combos crafted for quick weeknights and joyful gatherings.","imageUrl":"/images/hero-family-pasta.jpg","primaryCtaLabel":"Shop Combos","primaryCtaUrl":"/offers","secondaryCtaLabel":"Bulk Orders","secondaryCtaUrl":"/bulk-orders"}],"autoplayMs":6500,"showFloatingShapes":true}', 0
+'{"slides":[{"id":"s1","eyebrow":"Every Shape. Every Taste. Every Moment.","headline":"Life Is Better With Pasta.","subtext":"Discover delicious pasta for every craving, every recipe and every family moment.","imageUrl":"/images/hero-pasta-feast.jpg","primaryCtaLabel":"Shop Now","primaryCtaUrl":"/shop","secondaryCtaLabel":"Explore Our Pasta","secondaryCtaUrl":"/shop#collection"},{"id":"s2","eyebrow":"Desi Twist • Italian Heart","headline":"Bold Masala Meets Golden Spirals.","subtext":"From tangy street-style evenings to slow Sunday sauces, our shapes hold every spoonful of flavor.","imageUrl":"/images/hero-masala-pasta.jpg","primaryCtaLabel":"Explore Recipes","primaryCtaUrl":"/recipes","secondaryCtaLabel":"Find Your Mood","secondaryCtaUrl":"/#mood-finder"},{"id":"s3","eyebrow":"Made for Shared Tables","headline":"Every Family Bowl, Worth Remembering.","subtext":"Stock up on family packs and curated combos crafted for quick weeknights and joyful gatherings.","imageUrl":"/images/hero-family-pasta.jpg","primaryCtaLabel":"Shop Combos","primaryCtaUrl":"/offers","secondaryCtaLabel":"Bulk Orders","secondaryCtaUrl":"/bulk-orders"}],"autoplayMs":6500,"showFloatingShapes":true}', 0
 FROM website_pages p WHERE p.slug = 'home' AND NOT EXISTS (SELECT 1 FROM page_sections WHERE page_id = p.id AND is_draft = 0);
 
 INSERT INTO page_sections (page_id, section_key, section_type, title, is_enabled, display_order, config_json, is_draft)
 SELECT p.id, 'explore-categories', 'categories', 'Explore the Pasta Collection', 1, 2,
-'{"eyebrow":"Our Shapes","subtitle":"Pick a classic silhouette or try something new tonight â€” each shape is made to hold sauce differently.","layout":"grid","limit":12}', 0
+'{"eyebrow":"Our Shapes","subtitle":"Pick a classic silhouette or try something new tonight — each shape is made to hold sauce differently.","layout":"grid","limit":12}', 0
 FROM website_pages p WHERE p.slug = 'home' AND (SELECT COUNT(*) FROM page_sections WHERE page_id = p.id AND is_draft = 0) = 1;
 
 INSERT INTO page_sections (page_id, section_key, section_type, title, is_enabled, display_order, config_json, is_draft)
@@ -142,12 +142,12 @@ FROM website_pages p WHERE p.slug = 'home' AND (SELECT COUNT(*) FROM page_sectio
 
 INSERT INTO page_sections (page_id, section_key, section_type, title, is_enabled, display_order, config_json, is_draft)
 SELECT p.id, 'pasta-story', 'story', 'From Our Pasta to Your Plate', 1, 5,
-'{"eyebrow":"Our Craft","subtitle":"A thoughtful journey from carefully selected raw ingredients to the warm bowl on your family table. Replace these placeholder steps with your verified process details in Admin â†’ Website Builder.","imageUrl":"/images/story-wheat-to-plate.jpg","steps":[{"number":"01","title":"Careful Sourcing","description":"Edit this step in Admin to share your verified ingredient sourcing standards."},{"number":"02","title":"Precision Shaping","description":"Consistent shapes designed to cook evenly and cradle every sauce."},{"number":"03","title":"Gentle Drying","description":"Edit this step with your verified manufacturing and quality check details."},{"number":"04","title":"Ready for Your Kitchen","description":"Hygienically packed to reach homes, cafes, and retailers fresh."}]}', 0
+'{"eyebrow":"Our Craft","subtitle":"A thoughtful journey from carefully selected raw ingredients to the warm bowl on your family table. Replace these placeholder steps with your verified process details in Admin → Website Builder.","imageUrl":"/images/story-wheat-to-plate.jpg","steps":[{"number":"01","title":"Careful Sourcing","description":"Edit this step in Admin to share your verified ingredient sourcing standards."},{"number":"02","title":"Precision Shaping","description":"Consistent shapes designed to cook evenly and cradle every sauce."},{"number":"03","title":"Gentle Drying","description":"Edit this step with your verified manufacturing and quality check details."},{"number":"04","title":"Ready for Your Kitchen","description":"Hygienically packed to reach homes, cafes, and retailers fresh."}]}', 0
 FROM website_pages p WHERE p.slug = 'home' AND (SELECT COUNT(*) FROM page_sections WHERE page_id = p.id AND is_draft = 0) = 4;
 
 INSERT INTO page_sections (page_id, section_key, section_type, title, is_enabled, display_order, config_json, is_draft)
 SELECT p.id, 'recipe-corner', 'recipes', 'Recipe Corner', 1, 6,
-'{"eyebrow":"Cook With Us","subtitle":"From creamy white sauce classics to fiery Indian masala bowls â€” tap any recipe to shop the pasta inside.","limit":6,"ctaLabel":"Explore All Recipes","ctaUrl":"/recipes"}', 0
+'{"eyebrow":"Cook With Us","subtitle":"From creamy white sauce classics to fiery Indian masala bowls — tap any recipe to shop the pasta inside.","limit":6,"ctaLabel":"Explore All Recipes","ctaUrl":"/recipes"}', 0
 FROM website_pages p WHERE p.slug = 'home' AND (SELECT COUNT(*) FROM page_sections WHERE page_id = p.id AND is_draft = 0) = 5;
 
 INSERT INTO page_sections (page_id, section_key, section_type, title, is_enabled, display_order, config_json, is_draft)
@@ -162,7 +162,7 @@ FROM website_pages p WHERE p.slug = 'home' AND (SELECT COUNT(*) FROM page_sectio
 
 INSERT INTO page_sections (page_id, section_key, section_type, title, is_enabled, display_order, config_json, is_draft)
 SELECT p.id, 'why-choose', 'why_choose', 'Why Choose Ekta Food Products', 1, 9,
-'{"eyebrow":"Made With Care","subtitle":"All quality details below are editable placeholders â€” update with your verified brand commitments in Admin.","items":[{"title":"Shapes for Every Sauce","description":"From ridged penne to twisting fusilli and delicate shells, find the right bite for every dish.","icon":"sparkles"},{"title":"Versatile Cooking","description":"Equally delicious in Italian classics, spicy Indian masala bowls, tiffins, and chilled salads.","icon":"flame"},{"title":"Thoughtful Pack Sizes","description":"Convenient pouches for solo cravings, family packs for gatherings, and bulk supply for businesses.","icon":"package"},{"title":"Transparent Information","description":"Clear cooking times, ingredients, storage instructions, and verified labelling managed directly by our team.","icon":"shield"}]}', 0
+'{"eyebrow":"Made With Care","subtitle":"All quality details below are editable placeholders — update with your verified brand commitments in Admin.","items":[{"title":"Shapes for Every Sauce","description":"From ridged penne to twisting fusilli and delicate shells, find the right bite for every dish.","icon":"sparkles"},{"title":"Versatile Cooking","description":"Equally delicious in Italian classics, spicy Indian masala bowls, tiffins, and chilled salads.","icon":"flame"},{"title":"Thoughtful Pack Sizes","description":"Convenient pouches for solo cravings, family packs for gatherings, and bulk supply for businesses.","icon":"package"},{"title":"Transparent Information","description":"Clear cooking times, ingredients, storage instructions, and verified labelling managed directly by our team.","icon":"shield"}]}', 0
 FROM website_pages p WHERE p.slug = 'home' AND (SELECT COUNT(*) FROM page_sections WHERE page_id = p.id AND is_draft = 0) = 8;
 
 INSERT INTO page_sections (page_id, section_key, section_type, title, is_enabled, display_order, config_json, is_draft)
