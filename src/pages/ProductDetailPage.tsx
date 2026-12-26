@@ -162,7 +162,7 @@ export function ProductDetailPage() {
         <div className="lg:col-span-6 space-y-5">
           <div>
             <div className="flex items-center gap-2.5 text-xs font-semibold text-[var(--ekta-secondary)]">
-              <span>{product.category_name || 'Pasta'}</span>
+              <span>{product.category_name || product.product_line_name || 'Product'}</span>
               <span className="inline-flex items-center gap-1 rounded-full border border-[#2F6B35] px-2 py-0.5 text-[10px] text-[#2F6B35]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#2F6B35]" /> VEG
               </span>

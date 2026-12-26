@@ -7,6 +7,7 @@ import type {
   NavItem,
   PastaMood,
   Product,
+  ProductLine,
   SiteSettings,
   ThemeConfig,
 } from '../shared/types';
@@ -29,6 +30,7 @@ interface StoreContextValue {
   theme: ThemeConfig;
   settings: SiteSettings;
   navigation: NavItem[];
+  productLines: ProductLine[];
   categories: Category[];
   moods: PastaMood[];
   payments: PaymentAvailability;
@@ -81,6 +83,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeConfig>(DEFAULT_THEME);
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [navigation, setNavigation] = useState<NavItem[]>([]);
+  const [productLines, setProductLines] = useState<ProductLine[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [moods, setMoods] = useState<PastaMood[]>([]);
   const [payments, setPayments] = useState<PaymentAvailability>({
@@ -112,6 +115,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         theme: ThemeConfig;
         settings: SiteSettings;
         navigation: NavItem[];
+        productLines?: ProductLine[];
         categories: Category[];
         moods: PastaMood[];
         payments: PaymentAvailability;
@@ -120,6 +124,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setTheme(data.theme);
       setSettings(data.settings);
       setNavigation(data.navigation);
+      setProductLines(data.productLines || []);
       setCategories(data.categories);
       setMoods(data.moods);
       setPayments(data.payments);
@@ -288,6 +293,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         theme,
         settings,
         navigation,
+        productLines,
         categories,
         moods,
         payments,

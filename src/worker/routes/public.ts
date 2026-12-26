@@ -6,6 +6,7 @@ import {
   getNavigationMenus,
   getPageSections,
   getPastaMoods,
+  getProductLines,
   getProducts,
   getRecipeBySlug,
   getRecipes,
@@ -22,10 +23,11 @@ export const publicRoutes = new Hono<AppEnv>();
 // Bootstrap storefront configuration (theme, settings, nav, payment readiness)
 publicRoutes.get('/bootstrap', async (c) => {
   const preview = c.req.query('preview') === '1';
-  const [theme, settings, nav, categories, moods] = await Promise.all([
+  const [theme, settings, nav, productLines, categories, moods] = await Promise.all([
     getTheme(c.env, preview ? 'draft' : 'published'),
     getSiteSettings(c.env),
     getNavigationMenus(c.env),
+    getProductLines(c.env.DB, false),
     getCategories(c.env.DB, false),
     getPastaMoods(c.env.DB, false),
   ]);
@@ -35,6 +37,7 @@ publicRoutes.get('/bootstrap', async (c) => {
     theme,
     settings,
     navigation: nav.filter((n) => n.is_visible === 1),
+    productLines,
     categories,
     moods,
     payments: {
@@ -61,9 +64,29 @@ publicRoutes.get('/pages/:slug', async (c) => {
   });
 });
 
+// Product Lines (Brand Hub departments — e.g. Pasta, Popcorn, or any future line)
+publicRoutes.get('/product-lines', async (c) => {
+  const productLines = await getProductLines(c.env.DB, false);
+  return c.json({ productLines });
+});
+
+publicRoutes.get('/product-lines/:slug', async (c) => {
+  const slug = c.req.param('slug');
+  const line = await c.env.DB.prepare('SELECT * FROM product_lines WHERE slug = ? AND is_visible = 1')
+    .bind(slug)
+    .first<Record<string, unknown>>();
+  if (!line) return c.json({ error: 'Product line not found' }, 404);
+  const [categories, products, recipes] = await Promise.all([
+    getCategories(c.env.DB, false, slug),
+    getProducts(c.env.DB, { lineSlug: slug, limit: 60 }),
+    slug === 'pasta' ? getRecipes(c.env.DB, { limit: 6 }) : Promise.resolve([]),
+  ]);
+  return c.json({ line, categories, products, recipes });
+});
+
 // Categories
 publicRoutes.get('/categories', async (c) => {
-  const categories = await getCategories(c.env.DB, false);
+  const categories = await getCategories(c.env.DB, false, c.req.query('line'));
   return c.json({ categories });
 });
 
@@ -73,6 +96,7 @@ publicRoutes.get('/products', async (c) => {
   const products = await getProducts(c.env.DB, {
     search: q.search,
     categorySlug: q.category,
+    lineSlug: q.line,
     minPrice: q.minPrice ? Number(q.minPrice) : undefined,
     maxPrice: q.maxPrice ? Number(q.maxPrice) : undefined,
     weight: q.weight,

@@ -21,7 +21,8 @@ import { useStore } from '../context/StoreContext';
 import type { NavItem, PageSection, ThemeConfig } from '../shared/types';
 
 const SECTION_TEMPLATES: Array<{ type: PageSection['section_type']; label: string; title: string; config: Record<string, unknown> }> = [
-  { type: 'hero', label: 'Hero Banner', title: 'Hero Banner', config: { slides: [{ id: 's1', eyebrow: 'New Campaign', headline: 'Delicious Pasta, Every Night.', subtext: 'Discover golden shapes for every craving.', imageUrl: '/images/hero-pasta-feast.jpg', primaryCtaLabel: 'Shop Now', primaryCtaUrl: '/shop' }], showFloatingShapes: true } },
+  { type: 'hero', label: 'Hero Banner', title: 'Hero Banner', config: { slides: [{ id: 's1', eyebrow: 'Ekta Food Products', headline: 'Delicious Food, Every Moment.', subtext: 'Discover pasta, snacks, and family favorites.', imageUrl: '/images/hero-pasta-feast.jpg', primaryCtaLabel: 'Shop Now', primaryCtaUrl: '/shop' }], showFloatingShapes: true } },
+  { type: 'product_lines', label: 'Product Lines Hub', title: 'Explore Our Food Lines', config: { eyebrow: 'Ekta Food Products', subtitle: 'Pick a product line to explore its dedicated storefront.' } },
   { type: 'promo_banner', label: 'Promotional Banner', title: 'Special Weekend Offer', config: { eyebrow: 'Limited Time', description: 'Save on family packs and curated pasta combos.', imageUrl: '/images/cat-combo.jpg', ctaLabel: 'View Offers', ctaUrl: '/offers', bgColor: '#241A15', textColor: '#FAF5EB' } },
   { type: 'categories', label: 'Category Grid', title: 'Explore the Pasta Collection', config: { eyebrow: 'Our Shapes', subtitle: 'Pick your favorite pasta silhouette.', limit: 12 } },
   { type: 'bestsellers', label: 'Bestsellers Grid', title: 'Bestselling Products', config: { eyebrow: 'Most Loved', subtitle: 'Popular pantry favorites.', limit: 8, ctaLabel: 'Shop All', ctaUrl: '/shop' } },

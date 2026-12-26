@@ -5,6 +5,7 @@ import { StorefrontLayout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
+import { ProductLinePage } from './pages/ProductLinePage';
 import { RecipeDetailPage, RecipesListPage } from './pages/RecipesPages';
 import { OffersPage } from './pages/OffersPage';
 import { CartPage, CheckoutPage, OrderConfirmationPage } from './pages/CartCheckoutPages';
@@ -37,6 +38,7 @@ export function App() {
           {/* Storefront */}
           <Route path="/" element={<StorefrontRoute><HomePage /></StorefrontRoute>} />
           <Route path="/shop" element={<StorefrontRoute><ShopPage /></StorefrontRoute>} />
+          <Route path="/line/:slug" element={<StorefrontRoute><ProductLinePage /></StorefrontRoute>} />
           <Route path="/category/:slug" element={<StorefrontRoute><ShopPage /></StorefrontRoute>} />
           <Route path="/product/:slug" element={<StorefrontRoute><ProductDetailPage /></StorefrontRoute>} />
           <Route path="/offers" element={<StorefrontRoute><OffersPage /></StorefrontRoute>} />

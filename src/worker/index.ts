@@ -76,7 +76,8 @@ app.get('/sitemap.xml', async (c) => {
     return new Response(cached, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' } });
   }
   const base = (c.env.SITE_URL || new URL(c.req.url).origin).replace(/\/$/, '');
-  const [products, categories, recipes, pages] = await Promise.all([
+  const [productLines, products, categories, recipes, pages] = await Promise.all([
+    c.env.DB.prepare('SELECT slug, updated_at FROM product_lines WHERE is_visible = 1').all<{ slug: string; updated_at: string }>(),
     c.env.DB.prepare('SELECT slug, updated_at FROM products WHERE is_visible = 1 AND is_archived = 0').all<{ slug: string; updated_at: string }>(),
     c.env.DB.prepare('SELECT slug, updated_at FROM categories WHERE is_visible = 1').all<{ slug: string; updated_at: string }>(),
     c.env.DB.prepare('SELECT slug, updated_at FROM recipes WHERE is_visible = 1').all<{ slug: string; updated_at: string }>(),
@@ -86,6 +87,7 @@ app.get('/sitemap.xml', async (c) => {
   const staticPaths = ['', '/shop', '/offers', '/recipes', '/about', '/quality', '/contact', '/bulk-orders', '/distributors', '/track-order', '/faq', '/privacy-policy', '/terms', '/shipping-policy', '/refund-policy'];
   const urls: string[] = [];
   for (const p of staticPaths) urls.push(`<url><loc>${base}${p}</loc></url>`);
+  for (const pl of productLines.results) urls.push(`<url><loc>${base}/line/${pl.slug}</loc></url>`);
   for (const cat of categories.results) urls.push(`<url><loc>${base}/category/${cat.slug}</loc></url>`);
   for (const prod of products.results) urls.push(`<url><loc>${base}/product/${prod.slug}</loc></url>`);
   for (const rec of recipes.results) urls.push(`<url><loc>${base}/recipes/${rec.slug}</loc></url>`);

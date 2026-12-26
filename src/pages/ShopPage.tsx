@@ -9,12 +9,13 @@ import { ProductCard } from '../components/ProductCard';
 export function ShopPage() {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { categories } = useStore();
+  const { categories, productLines } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const activeCategory = slug || searchParams.get('category') || '';
+  const activeLine = searchParams.get('line') || '';
   const search = searchParams.get('search') || '';
   const sort = searchParams.get('sort') || 'featured';
   const weight = searchParams.get('weight') || '';
@@ -22,10 +23,11 @@ export function ShopPage() {
 
   useEffect(() => {
     const cat = categories.find((c) => c.slug === activeCategory);
-    document.title = cat ? `${cat.name} Pasta | Ekta Food Products` : 'Shop All Pasta | Ekta Food Products';
+    document.title = cat ? `${cat.name} | Ekta Food Products` : 'Shop All Products | Ekta Food Products';
     setLoading(true);
     const qs = new URLSearchParams();
     if (activeCategory) qs.set('category', activeCategory);
+    if (activeLine) qs.set('line', activeLine);
     if (search) qs.set('search', search);
     if (sort) qs.set('sort', sort);
     if (weight) qs.set('weight', weight);
@@ -33,7 +35,7 @@ export function ShopPage() {
     api<{ products: Product[] }>(`/api/products?${qs.toString()}`)
       .then((d) => setProducts(d.products))
       .finally(() => setLoading(false));
-  }, [activeCategory, search, sort, weight, inStock, categories]);
+  }, [activeCategory, activeLine, search, sort, weight, inStock, categories]);
 
   const updateParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -50,10 +52,10 @@ export function ShopPage() {
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--ekta-primary)]">Ekta Pantry</p>
           <h1 className="font-display text-3xl sm:text-5xl font-bold mt-1">
-            {activeCatObj ? activeCatObj.name : search ? `Results for “${search}”` : 'Shop All Pasta'}
+            {activeCatObj ? activeCatObj.name : search ? `Results for “${search}”` : 'Shop All Products'}
           </h1>
           <p className="text-sm text-[var(--ekta-muted)] mt-2 max-w-xl">
-            {activeCatObj?.description || 'Browse every golden shape, combo box, and family pack — crafted to pair beautifully with your favorite sauces.'}
+            {activeCatObj?.description || 'Browse every Ekta Food Products line — pasta, snacks, combo boxes, and family packs.'}
           </p>
         </div>
         <div className="text-xs font-semibold text-[var(--ekta-muted)]">
@@ -68,7 +70,7 @@ export function ShopPage() {
           <input
             value={search}
             onChange={(e) => updateParam('search', e.target.value)}
-            placeholder="Search pasta shapes..."
+            placeholder="Search pasta, popcorn, combos..."
             className="w-full rounded-full border border-[var(--ekta-border)] bg-[var(--ekta-surface)] pl-10 pr-4 py-2.5 text-sm outline-none focus:border-[var(--ekta-primary)]"
           />
         </div>
@@ -103,6 +105,27 @@ export function ShopPage() {
         )}
       </div>
 
+      {productLines.length > 0 && (
+        <div className="flex flex-wrap gap-2 mb-6">
+          <button
+            onClick={() => updateParam('line', '')}
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold border cursor-pointer ${!activeLine ? 'bg-[#241A15] text-white border-[#241A15]' : 'bg-[var(--ekta-surface)] border-[var(--ekta-border)]'}`}
+          >
+            All Lines
+          </button>
+          {productLines.map((pl) => (
+            <button
+              key={pl.id}
+              onClick={() => updateParam('line', pl.slug)}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold border cursor-pointer ${activeLine === pl.slug ? 'text-white border-transparent' : 'bg-[var(--ekta-surface)] border-[var(--ekta-border)]'}`}
+              style={activeLine === pl.slug ? { backgroundColor: pl.accent_color } : undefined}
+            >
+              {pl.name}{pl.coming_soon === 1 ? ' (Soon)' : ''}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-12 gap-8">
         {/* Sidebar Filters */}
         <aside className={`lg:col-span-3 space-y-6 ${filtersOpen ? 'block' : 'hidden lg:block'}`}>
@@ -115,7 +138,7 @@ export function ShopPage() {
                   !activeCategory ? 'bg-[#241A15] text-white font-semibold' : 'hover:bg-[#F3E9D8]'
                 }`}
               >
-                All Pasta Shapes
+                All Categories
               </button>
               {categories.map((cat) => (
                 <button

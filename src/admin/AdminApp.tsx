@@ -26,13 +26,14 @@ import type { AdminUser } from '../shared/types';
 import { api } from '../lib/api';
 import { useStore } from '../context/StoreContext';
 import { AdminOverview, AdminAnalytics } from './OverviewAndAnalytics';
-import { AdminCategories, AdminCustomers, AdminInventory, AdminOrders, AdminProducts, AdminReviews } from './CatalogAndOrders';
+import { AdminCategories, AdminCustomers, AdminInventory, AdminOrders, AdminProductLines, AdminProducts, AdminReviews } from './CatalogAndOrders';
 import { AdminMediaLibrary, AdminNavigation, AdminThemeCustomizer, AdminWebsiteBuilder } from './WebsiteBuilder';
 import { AdminEnquiries, AdminMarketing, AdminRecipesAndMoods, AdminSettings, AdminStaffLogs } from './OperationsAndSettings';
 
 type AdminTab =
   | 'overview'
   | 'orders'
+  | 'lines'
   | 'products'
   | 'categories'
   | 'inventory'
@@ -52,6 +53,7 @@ type AdminTab =
 const NAV_ITEMS: Array<{ key: AdminTab; label: string; icon: React.ComponentType<{ className?: string }>; perm?: string }> = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, perm: 'dashboard.view' },
   { key: 'orders', label: 'Orders', icon: ShoppingCart, perm: 'orders.view' },
+  { key: 'lines', label: 'Product Lines', icon: Layers, perm: 'products.view' },
   { key: 'products', label: 'Products', icon: Package, perm: 'products.view' },
   { key: 'categories', label: 'Categories', icon: Layers, perm: 'products.view' },
   { key: 'inventory', label: 'Inventory', icon: Boxes, perm: 'products.view' },
@@ -272,6 +274,7 @@ export function AdminApp() {
         <main className="p-4 sm:p-6 lg:p-8 flex-1">
           {tab === 'overview' && <AdminOverview onNavigate={(t) => setTab(t as AdminTab)} />}
           {tab === 'orders' && <AdminOrders />}
+          {tab === 'lines' && <AdminProductLines />}
           {tab === 'products' && <AdminProducts />}
           {tab === 'categories' && <AdminCategories />}
           {tab === 'inventory' && <AdminInventory />}

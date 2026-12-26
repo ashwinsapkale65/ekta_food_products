@@ -138,7 +138,7 @@ function MiniCartDrawer() {
         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--ekta-border)]">
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5 text-[var(--ekta-primary)]" />
-            <h2 className="font-display text-xl font-bold">Your Pasta Bag</h2>
+            <h2 className="font-display text-xl font-bold">Your Cart</h2>
             <span className="rounded-full bg-[#F3E9D8] px-2.5 py-0.5 text-xs font-semibold">{cart?.item_count ?? 0}</span>
           </div>
           <button onClick={() => setCartOpen(false)} className="h-9 w-9 rounded-full hover:bg-[#F3E9D8] flex items-center justify-center cursor-pointer" aria-label="Close cart">
@@ -170,9 +170,9 @@ function MiniCartDrawer() {
             <div className="h-full flex flex-col items-center justify-center text-center py-12">
               <div className="text-5xl mb-3">🍝</div>
               <h3 className="font-display text-xl font-semibold">Your bag is feeling hungry</h3>
-              <p className="text-sm text-[var(--ekta-muted)] mt-1 max-w-[240px]">Explore our pasta shapes and combo boxes to fill it up.</p>
+              <p className="text-sm text-[var(--ekta-muted)] mt-1 max-w-[240px]">Explore our food lines, snacks, and combo boxes to fill it up.</p>
               <Link to="/shop" onClick={() => setCartOpen(false)} className="btn-brand mt-5 px-6 py-2.5 text-sm font-semibold">
-                Explore Pasta
+                Explore Products
               </Link>
             </div>
           ) : (
@@ -420,7 +420,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search penne, fusilli, masala pasta, combos..."
+                placeholder="Search pasta, popcorn, combos, snacks..."
                 className="flex-1 bg-transparent text-sm outline-none py-1"
               />
               <button type="submit" className="btn-brand px-4 py-1.5 text-xs font-semibold cursor-pointer">Search</button>
@@ -481,7 +481,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
               </div>
             </Link>
             <p className="text-sm opacity-75 max-w-sm leading-relaxed">
-              Bringing joyful pasta shapes to Indian kitchens — crafted for creamy sauces, spicy masala bowls, quick snacks, and warm family moments.
+              Bringing delicious food products to Indian kitchens — from pasta to snacks, combos, and warm family moments.
             </p>
             <div className="text-xs opacity-75 space-y-1">
               <div>{settings.businessHours}</div>
@@ -537,7 +537,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
       {(() => {
         const waUrl = buildWhatsAppUrl(
           settings.whatsapp,
-          `Hello ${settings.businessName}! I have a question about your pasta products.`
+          `Hello ${settings.businessName}! I have a question about your products.`
         );
         return waUrl ? (
           <a

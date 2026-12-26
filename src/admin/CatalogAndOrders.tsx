@@ -5,7 +5,7 @@ import { formatINR, rupeesToPaise, paiseToRupees } from '../shared/money';
 import { ORDER_STATUS_META } from '../shared/constants';
 import { buildWhatsAppUrl } from '../shared/whatsapp';
 import { useStore } from '../context/StoreContext';
-import type { Category, OrderStatus, Product } from '../shared/types';
+import type { Category, OrderStatus, Product, ProductLine } from '../shared/types';
 
 export function AdminOrders() {
   const { toast } = useStore();
@@ -179,21 +179,139 @@ export function AdminOrders() {
   );
 }
 
+export function AdminProductLines() {
+  const { toast, refreshBootstrap } = useStore();
+  const [lines, setLines] = useState<ProductLine[]>([]);
+  const [form, setForm] = useState({
+    name: '',
+    tagline: '',
+    description: '',
+    hero_image_url: '/images/cat-combo.jpg',
+    card_image_url: '/images/cat-combo.jpg',
+    accent_color: '#D99B26',
+    cta_label: 'Explore Products',
+    coming_soon: false,
+  });
+
+  const load = () => api<{ productLines: ProductLine[] }>('/api/admin/cms/product-lines').then((d) => setLines(d.productLines));
+  useEffect(() => { load(); }, []);
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl border border-[#E6DAC6] p-5 space-y-4">
+        <div>
+          <h3 className="font-display text-xl font-bold">Product Lines / Store Departments</h3>
+          <p className="text-xs text-[#665448] mt-0.5">
+            Create a dedicated storefront section for any food line — Pasta, Popcorn, Noodles, Sauces, Namkeen, or anything you launch next. Each line gets its own live page at <code>/line/&lt;slug&gt;</code>!
+          </p>
+        </div>
+        <form
+          className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              const res = await api<{ slug: string }>('/api/admin/cms/product-lines', {
+                method: 'POST',
+                body: JSON.stringify({ ...form, display_order: lines.length + 1 }),
+              });
+              toast(`Created "${form.name}" at /line/${res.slug}!`);
+              setForm({ name: '', tagline: '', description: '', hero_image_url: '/images/cat-combo.jpg', card_image_url: '/images/cat-combo.jpg', accent_color: '#D99B26', cta_label: 'Explore Products', coming_soon: false });
+              await load();
+              await refreshBootstrap(false);
+            } catch (err) {
+              toast(err instanceof Error ? err.message : 'Unable to create product line', 'error');
+            }
+          }}
+        >
+          <input required placeholder="Line Name (e.g. Popcorn)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
+          <input placeholder="Tagline (e.g. Crunchy Movie Snacks)" value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
+          <input placeholder="Image URL" value={form.card_image_url} onChange={(e) => setForm({ ...form, card_image_url: e.target.value, hero_image_url: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
+          <div className="flex items-center gap-2">
+            <input type="color" value={form.accent_color} onChange={(e) => setForm({ ...form, accent_color: e.target.value })} className="h-10 w-12 rounded-xl border border-[#E6DAC6]" title="Brand accent color" />
+            <label className="text-xs font-medium flex items-center gap-1.5"><input type="checkbox" checked={form.coming_soon} onChange={(e) => setForm({ ...form, coming_soon: e.target.checked })} className="accent-[#C8372D]" /> Soon</label>
+            <button type="submit" className="ml-auto rounded-full bg-[#C8372D] text-white px-4 py-2 text-xs font-semibold cursor-pointer">+ Add Line</button>
+          </div>
+        </form>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {lines.map((pl) => (
+          <div key={pl.id} className="bg-white rounded-2xl border border-[#E6DAC6] overflow-hidden flex flex-col">
+            <div className="relative h-36 bg-[#EADCC8]">
+              <img src={pl.card_image_url || pl.hero_image_url || '/images/cat-combo.jpg'} alt={pl.name} className="w-full h-full object-cover" />
+              <span className="absolute top-3 left-3 rounded-full px-3 py-1 text-[10px] font-bold uppercase text-white" style={{ backgroundColor: pl.accent_color }}>
+                {pl.coming_soon ? 'Coming Soon' : 'Live'}
+              </span>
+            </div>
+            <div className="p-4 flex-1 flex flex-col gap-2">
+              <div>
+                <div className="font-display text-xl font-bold">{pl.name}</div>
+                <div className="text-xs text-[#665448]">
+                  <code>/line/{pl.slug}</code> • {pl.category_count ?? 0} categories • {pl.product_count ?? 0} products
+                </div>
+                {pl.tagline && <div className="text-xs text-[#665448] mt-1">{pl.tagline}</div>}
+              </div>
+              <div className="mt-auto pt-3 flex flex-wrap gap-1.5 text-xs">
+                <a href={`/line/${pl.slug}`} target="_blank" rel="noreferrer" className="rounded-lg border border-[#E6DAC6] px-2.5 py-1 font-semibold hover:bg-[#FAF5EB]">View Page</a>
+                <button
+                  onClick={async () => {
+                    await api(`/api/admin/cms/product-lines/${pl.id}`, { method: 'PATCH', body: JSON.stringify({ coming_soon: !pl.coming_soon }) });
+                    toast(pl.coming_soon ? `${pl.name} marked LIVE!` : `${pl.name} set to Coming Soon`);
+                    await load();
+                    await refreshBootstrap(false);
+                  }}
+                  className="rounded-lg border border-[#E6DAC6] px-2.5 py-1 font-semibold cursor-pointer"
+                >
+                  {pl.coming_soon ? 'Launch Live' : 'Set Soon'}
+                </button>
+                <button
+                  onClick={async () => {
+                    await api(`/api/admin/cms/product-lines/${pl.id}`, { method: 'PATCH', body: JSON.stringify({ is_visible: !pl.is_visible }) });
+                    await load();
+                    await refreshBootstrap(false);
+                  }}
+                  className="rounded-lg border border-[#E6DAC6] px-2.5 py-1 cursor-pointer"
+                >
+                  {pl.is_visible ? 'Hide' : 'Show'}
+                </button>
+                <button
+                  onClick={async () => {
+                    if (!confirm(`Delete product line "${pl.name}"? Products remain safe and unlinked.`)) return;
+                    await api(`/api/admin/cms/product-lines/${pl.id}`, { method: 'DELETE' });
+                    await load();
+                    await refreshBootstrap(false);
+                  }}
+                  className="ml-auto p-1 text-[#C8372D] cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function AdminProducts() {
   const { toast } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [productLines, setProductLines] = useState<ProductLine[]>([]);
   const [editing, setEditing] = useState<any>(null);
 
   const load = () => {
     api<{ products: Product[] }>('/api/admin/products').then((d) => setProducts(d.products));
     api<{ categories: Category[] }>('/api/admin/categories').then((d) => setCategories(d.categories));
+    api<{ productLines: ProductLine[] }>('/api/admin/cms/product-lines').then((d) => setProductLines(d.productLines));
   };
   useEffect(() => { load(); }, []);
 
   const startNew = () => {
     setEditing({
-      name: '', sku: `EKT-${Date.now().toString().slice(-4)}`, slug: '', category_id: categories[0]?.id ?? null,
+      name: '', sku: `EKT-${Date.now().toString().slice(-4)}`, slug: '',
+      product_line_id: productLines[0]?.id ?? null, category_id: categories[0]?.id ?? null,
       short_description: '', description: '', ingredients: '', allergen_info: '', cooking_instructions: '',
       cooking_time_minutes: 10, storage_instructions: '', shelf_life: '', veg_type: 'veg', tax_rate_bps: 500,
       badges: [], is_visible: true, is_featured: false, is_bestseller: false, is_new_arrival: true, is_demo: false,
@@ -258,9 +376,13 @@ export function AdminProducts() {
             <div className="grid sm:grid-cols-2 gap-3 text-sm">
               <input placeholder="Product Name *" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
               <input placeholder="SKU *" value={editing.sku} onChange={(e) => setEditing({ ...editing, sku: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
+              <select value={editing.product_line_id ?? ''} onChange={(e) => setEditing({ ...editing, product_line_id: e.target.value ? Number(e.target.value) : null })} className="rounded-xl border border-[#E6DAC6] px-3 py-2">
+                <option value="">No Product Line</option>
+                {productLines.map((pl) => <option key={pl.id} value={pl.id}>Line: {pl.name}</option>)}
+              </select>
               <select value={editing.category_id ?? ''} onChange={(e) => setEditing({ ...editing, category_id: e.target.value ? Number(e.target.value) : null })} className="rounded-xl border border-[#E6DAC6] px-3 py-2">
                 <option value="">No Category</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}{c.product_line_name ? ` (${c.product_line_name})` : ''}</option>)}
               </select>
               <input type="number" placeholder="Cook time (mins)" value={editing.cooking_time_minutes ?? ''} onChange={(e) => setEditing({ ...editing, cooking_time_minutes: e.target.value ? Number(e.target.value) : null })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
               <input placeholder="Short description" value={editing.short_description || ''} onChange={(e) => setEditing({ ...editing, short_description: e.target.value })} className="sm:col-span-2 rounded-xl border border-[#E6DAC6] px-3 py-2" />
@@ -320,18 +442,29 @@ export function AdminProducts() {
 export function AdminCategories() {
   const { toast } = useStore();
   const [categories, setCategories] = useState<Category[]>([]);
-  const [form, setForm] = useState({ name: '', description: '', image_url: '/images/cat-penne.jpg', display_order: 1 });
-  const load = () => api<{ categories: Category[] }>('/api/admin/categories').then((d) => setCategories(d.categories));
+  const [productLines, setProductLines] = useState<ProductLine[]>([]);
+  const [form, setForm] = useState<{ name: string; description: string; image_url: string; product_line_id: number | null; display_order: number }>({ name: '', description: '', image_url: '/images/cat-combo.jpg', product_line_id: null, display_order: 1 });
+  const load = () => {
+    api<{ categories: Category[] }>('/api/admin/categories').then((d) => setCategories(d.categories));
+    api<{ productLines: ProductLine[] }>('/api/admin/cms/product-lines').then((d) => {
+      setProductLines(d.productLines);
+      setForm((f) => ({ ...f, product_line_id: f.product_line_id ?? d.productLines[0]?.id ?? null }));
+    });
+  };
   useEffect(() => { load(); }, []);
 
   return (
     <div className="space-y-6">
-      <form className="bg-white rounded-2xl border border-[#E6DAC6] p-5 grid sm:grid-cols-4 gap-3" onSubmit={async (e) => {
+      <form className="bg-white rounded-2xl border border-[#E6DAC6] p-5 grid sm:grid-cols-5 gap-3" onSubmit={async (e) => {
         e.preventDefault();
         await api('/api/admin/categories', { method: 'POST', body: JSON.stringify(form) });
-        toast('Category created'); setForm({ name: '', description: '', image_url: '/images/cat-penne.jpg', display_order: categories.length + 1 }); load();
+        toast('Category created'); setForm({ ...form, name: '', description: '', display_order: categories.length + 1 }); load();
       }}>
         <input required placeholder="Category Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2 text-sm" />
+        <select value={form.product_line_id ?? ''} onChange={(e) => setForm({ ...form, product_line_id: e.target.value ? Number(e.target.value) : null })} className="rounded-xl border border-[#E6DAC6] px-3 py-2 text-sm">
+          <option value="">Any Line</option>
+          {productLines.map((pl) => <option key={pl.id} value={pl.id}>{pl.name}</option>)}
+        </select>
         <input placeholder="Short Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2 text-sm" />
         <input placeholder="Image URL" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2 text-sm" />
         <button className="rounded-full bg-[#C8372D] text-white px-5 py-2 text-sm font-semibold cursor-pointer">+ Add Category</button>
@@ -342,7 +475,7 @@ export function AdminCategories() {
             <img src={c.image_url || '/images/cat-penne.jpg'} alt={c.name} className="h-14 w-14 rounded-xl object-cover shrink-0" />
             <div className="flex-1 min-w-0">
               <div className="font-bold truncate">{c.name}</div>
-              <div className="text-xs text-[#665448]">{c.product_count ?? 0} products • {c.is_visible ? 'Visible' : 'Hidden'}</div>
+              <div className="text-xs text-[#665448]">{c.product_line_name ? `${c.product_line_name} • ` : ''}{c.product_count ?? 0} products • {c.is_visible ? 'Visible' : 'Hidden'}</div>
             </div>
             <div className="flex gap-1">
               <button onClick={async () => { await api(`/api/admin/categories/${c.id}`, { method: 'PATCH', body: JSON.stringify({ is_visible: !c.is_visible }) }); load(); }} className="text-xs px-2 py-1 rounded border border-[#E6DAC6] cursor-pointer">{c.is_visible ? 'Hide' : 'Show'}</button>

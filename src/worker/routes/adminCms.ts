@@ -5,6 +5,7 @@ import {
   getNavigationMenus,
   getPageSections,
   getPastaMoods,
+  getProductLines,
   getRecipes,
   getSiteSettings,
   getTheme,
@@ -16,6 +17,122 @@ import { getClientIp, slugify } from '../lib/security';
 import { requireAdmin } from '../middleware/auth';
 
 export const adminCmsRoutes = new Hono<AppEnv>();
+
+// =============================================================================
+// PRODUCT LINES (STORE DEPARTMENTS / SUB-WEBSITES — PASTA, POPCORN, ETC.)
+// =============================================================================
+adminCmsRoutes.get('/product-lines', requireAdmin('products.view'), async (c) => {
+  return c.json({ productLines: await getProductLines(c.env.DB, true) });
+});
+
+adminCmsRoutes.post('/product-lines', requireAdmin('products.manage'), async (c) => {
+  const body = z
+    .object({
+      name: z.string().trim().min(2).max(80),
+      slug: z.string().trim().optional(),
+      tagline: z.string().max(180).optional(),
+      description: z.string().max(800).optional(),
+      hero_image_url: z.string().max(400).optional(),
+      card_image_url: z.string().max(400).optional(),
+      accent_color: z.string().max(24).default('#C8372D'),
+      bg_color: z.string().max(24).default('#FAF5EB'),
+      cta_label: z.string().max(60).default('Explore Products'),
+      coming_soon: z.boolean().default(false),
+      is_visible: z.boolean().default(true),
+      display_order: z.number().int().default(0),
+      seo_title: z.string().max(160).optional(),
+      seo_description: z.string().max(320).optional(),
+    })
+    .safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ error: 'Invalid product line data' }, 400);
+  const d = body.data;
+  const slug = slugify(d.slug || d.name);
+  const res = await c.env.DB.prepare(
+    `INSERT INTO product_lines (name, slug, tagline, description, hero_image_url, card_image_url, accent_color, bg_color, cta_label, coming_soon, is_visible, display_order, seo_title, seo_description)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(
+      d.name, slug, d.tagline || null, d.description || null,
+      d.hero_image_url || '/images/cat-combo.jpg',
+      d.card_image_url || d.hero_image_url || '/images/cat-combo.jpg',
+      d.accent_color, d.bg_color, d.cta_label,
+      d.coming_soon ? 1 : 0, d.is_visible ? 1 : 0, d.display_order,
+      d.seo_title || `${d.name} | Ekta Food Products`,
+      d.seo_description || d.description || null
+    )
+    .run();
+  await invalidateStorefrontCache(c.env);
+  return c.json({ id: res.meta.last_row_id, slug }, 201);
+});
+
+adminCmsRoutes.patch('/product-lines/:id', requireAdmin('products.manage'), async (c) => {
+  const id = Number(c.req.param('id'));
+  const body = z
+    .object({
+      name: z.string().trim().min(2).max(80).optional(),
+      slug: z.string().trim().optional(),
+      tagline: z.string().max(180).nullable().optional(),
+      description: z.string().max(800).nullable().optional(),
+      hero_image_url: z.string().max(400).nullable().optional(),
+      card_image_url: z.string().max(400).nullable().optional(),
+      accent_color: z.string().max(24).optional(),
+      bg_color: z.string().max(24).optional(),
+      cta_label: z.string().max(60).optional(),
+      coming_soon: z.boolean().optional(),
+      is_visible: z.boolean().optional(),
+      display_order: z.number().int().optional(),
+      seo_title: z.string().max(160).nullable().optional(),
+      seo_description: z.string().max(320).nullable().optional(),
+    })
+    .safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ error: 'Invalid update' }, 400);
+  const d = body.data;
+  await c.env.DB.prepare(
+    `UPDATE product_lines SET
+      name = COALESCE(?, name),
+      slug = COALESCE(?, slug),
+      tagline = COALESCE(?, tagline),
+      description = COALESCE(?, description),
+      hero_image_url = COALESCE(?, hero_image_url),
+      card_image_url = COALESCE(?, card_image_url),
+      accent_color = COALESCE(?, accent_color),
+      bg_color = COALESCE(?, bg_color),
+      cta_label = COALESCE(?, cta_label),
+      coming_soon = COALESCE(?, coming_soon),
+      is_visible = COALESCE(?, is_visible),
+      display_order = COALESCE(?, display_order),
+      seo_title = COALESCE(?, seo_title),
+      seo_description = COALESCE(?, seo_description),
+      updated_at = datetime('now')
+     WHERE id = ?`
+  )
+    .bind(
+      d.name ?? null,
+      d.slug ? slugify(d.slug) : null,
+      d.tagline ?? null,
+      d.description ?? null,
+      d.hero_image_url ?? null,
+      d.card_image_url ?? null,
+      d.accent_color ?? null,
+      d.bg_color ?? null,
+      d.cta_label ?? null,
+      d.coming_soon === undefined ? null : d.coming_soon ? 1 : 0,
+      d.is_visible === undefined ? null : d.is_visible ? 1 : 0,
+      d.display_order ?? null,
+      d.seo_title ?? null,
+      d.seo_description ?? null,
+      id
+    )
+    .run();
+  await invalidateStorefrontCache(c.env);
+  return c.json({ ok: true });
+});
+
+adminCmsRoutes.delete('/product-lines/:id', requireAdmin('products.manage'), async (c) => {
+  await c.env.DB.prepare('DELETE FROM product_lines WHERE id = ?').bind(Number(c.req.param('id'))).run();
+  await invalidateStorefrontCache(c.env);
+  return c.json({ ok: true });
+});
 
 // =============================================================================
 // WEBSITE BUILDER (HOMEPAGE + CUSTOM PAGES, DRAFT/PREVIEW/PUBLISH/REVISIONS)

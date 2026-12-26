@@ -101,11 +101,32 @@ export interface HeroSlide {
   secondaryCtaUrl?: string;
 }
 
+export interface ProductLine {
+  id: number;
+  name: string;
+  slug: string;
+  tagline: string | null;
+  description: string | null;
+  hero_image_url: string | null;
+  card_image_url: string | null;
+  accent_color: string;
+  bg_color: string;
+  cta_label: string;
+  coming_soon: number;
+  is_visible: number;
+  display_order: number;
+  seo_title: string | null;
+  seo_description: string | null;
+  category_count?: number;
+  product_count?: number;
+}
+
 export interface PageSection {
   id?: number;
   section_key: string;
   section_type:
     | 'hero'
+    | 'product_lines'
     | 'categories'
     | 'mood_finder'
     | 'bestsellers'
@@ -136,6 +157,9 @@ export interface PageSection {
 export interface Category {
   id: number;
   parent_id: number | null;
+  product_line_id: number | null;
+  product_line_name?: string | null;
+  product_line_slug?: string | null;
   name: string;
   slug: string;
   description: string | null;
@@ -179,6 +203,9 @@ export interface Product {
   name: string;
   sku: string;
   slug: string;
+  product_line_id: number | null;
+  product_line_name?: string | null;
+  product_line_slug?: string | null;
   category_id: number | null;
   category_name?: string | null;
   category_slug?: string | null;

@@ -9,6 +9,7 @@ import type {
   PastaMood,
   Product,
   ProductImage,
+  ProductLine,
   ProductVariant,
   RecipeDetail,
   RecipeSummary,
@@ -211,6 +212,9 @@ export async function hydrateProducts(db: D1Database, rawProducts: Array<Record<
       name: String(p.name),
       sku: String(p.sku),
       slug: String(p.slug),
+      product_line_id: p.product_line_id ? Number(p.product_line_id) : null,
+      product_line_name: p.product_line_name ? String(p.product_line_name) : null,
+      product_line_slug: p.product_line_slug ? String(p.product_line_slug) : null,
       category_id: p.category_id ? Number(p.category_id) : null,
       category_name: p.category_name ? String(p.category_name) : null,
       category_slug: p.category_slug ? String(p.category_slug) : null,
@@ -246,11 +250,26 @@ export async function hydrateProducts(db: D1Database, rawProducts: Array<Record<
   });
 }
 
+export async function getProductLines(db: D1Database, includeHidden = false): Promise<ProductLine[]> {
+  const res = await db
+    .prepare(
+      `SELECT pl.*,
+              (SELECT COUNT(*) FROM categories c WHERE c.product_line_id = pl.id ${includeHidden ? '' : 'AND c.is_visible = 1'}) as category_count,
+              (SELECT COUNT(*) FROM products p WHERE p.product_line_id = pl.id AND p.is_archived = 0 ${includeHidden ? '' : 'AND p.is_visible = 1'}) as product_count
+       FROM product_lines pl
+       ${includeHidden ? '' : 'WHERE pl.is_visible = 1'}
+       ORDER BY pl.display_order ASC, pl.id ASC`
+    )
+    .all<ProductLine>();
+  return res.results;
+}
+
 export async function getProducts(
   db: D1Database,
   opts: {
     search?: string;
     categorySlug?: string;
+    lineSlug?: string;
     minPrice?: number;
     maxPrice?: number;
     weight?: string;
@@ -274,6 +293,10 @@ export async function getProducts(
   if (opts.categorySlug) {
     where.push('c.slug = ?');
     binds.push(opts.categorySlug);
+  }
+  if (opts.lineSlug) {
+    where.push('pl.slug = ?');
+    binds.push(opts.lineSlug);
   }
   if (opts.search) {
     where.push('(p.name LIKE ? OR p.short_description LIKE ? OR p.sku LIKE ? OR c.name LIKE ?)');
@@ -326,9 +349,11 @@ export async function getProducts(
   const offset = Math.max(opts.offset ?? 0, 0);
 
   const sql = `
-    SELECT p.*, c.name as category_name, c.slug as category_slug
+    SELECT p.*, c.name as category_name, c.slug as category_slug,
+           pl.name as product_line_name, pl.slug as product_line_slug
     FROM products p
     LEFT JOIN categories c ON c.id = p.category_id
+    LEFT JOIN product_lines pl ON pl.id = p.product_line_id
     WHERE ${where.join(' AND ')}
     ORDER BY ${orderBy}
     LIMIT ? OFFSET ?
@@ -337,15 +362,27 @@ export async function getProducts(
   return hydrateProducts(db, res.results);
 }
 
-export async function getCategories(db: D1Database, includeHidden = false): Promise<Category[]> {
+export async function getCategories(db: D1Database, includeHidden = false, lineSlug?: string): Promise<Category[]> {
+  const conds: string[] = [];
+  const binds: string[] = [];
+  if (!includeHidden) conds.push('c.is_visible = 1');
+  if (lineSlug) {
+    conds.push('pl.slug = ?');
+    binds.push(lineSlug);
+  }
+  const whereSql = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
   const res = await db
     .prepare(
       `SELECT c.*,
+              pl.name as product_line_name,
+              pl.slug as product_line_slug,
               (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_archived = 0 ${includeHidden ? '' : 'AND p.is_visible = 1'}) as product_count
        FROM categories c
-       ${includeHidden ? '' : 'WHERE c.is_visible = 1'}
+       LEFT JOIN product_lines pl ON pl.id = c.product_line_id
+       ${whereSql}
        ORDER BY c.display_order ASC, c.id ASC`
     )
+    .bind(...binds)
     .all<Category>();
   return res.results;
 }

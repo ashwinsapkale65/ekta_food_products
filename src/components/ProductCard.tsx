@@ -99,7 +99,7 @@ export function ProductCard({ product }: { product: Product }) {
 
       <div className="p-4 flex flex-col flex-1">
         <div className="flex items-center justify-between gap-2 text-xs text-[var(--ekta-muted)] mb-1">
-          <span className="truncate font-medium">{product.category_name || 'Pasta'}</span>
+          <span className="truncate font-medium">{product.category_name || product.product_line_name || 'Product'}</span>
           {product.review_count > 0 ? (
             <span className="flex items-center gap-1 shrink-0 font-semibold text-[#241A15]">
               <Star className="h-3.5 w-3.5 fill-[#D99B26] text-[#D99B26]" />

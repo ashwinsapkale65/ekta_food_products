@@ -484,6 +484,7 @@ adminRoutes.post('/categories', requireAdmin('products.manage'), async (c) => {
     .object({
       name: z.string().trim().min(2).max(80),
       slug: z.string().trim().optional(),
+      product_line_id: z.number().int().nullable().optional(),
       description: z.string().max(400).optional(),
       image_url: z.string().max(400).optional(),
       display_order: z.number().int().default(0),
@@ -497,10 +498,10 @@ adminRoutes.post('/categories', requireAdmin('products.manage'), async (c) => {
   const d = body.data;
   const slug = slugify(d.slug || d.name);
   const res = await c.env.DB.prepare(
-    `INSERT INTO categories (name, slug, description, image_url, display_order, is_visible, is_featured, seo_title, seo_description)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO categories (name, slug, product_line_id, description, image_url, display_order, is_visible, is_featured, seo_title, seo_description)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(d.name, slug, d.description || null, d.image_url || '/images/cat-penne.jpg', d.display_order, d.is_visible ? 1 : 0, d.is_featured ? 1 : 0, d.seo_title || null, d.seo_description || null)
+    .bind(d.name, slug, d.product_line_id ?? null, d.description || null, d.image_url || '/images/cat-penne.jpg', d.display_order, d.is_visible ? 1 : 0, d.is_featured ? 1 : 0, d.seo_title || null, d.seo_description || null)
     .run();
   return c.json({ id: res.meta.last_row_id, slug }, 201);
 });
@@ -511,6 +512,7 @@ adminRoutes.patch('/categories/:id', requireAdmin('products.manage'), async (c) 
     .object({
       name: z.string().trim().min(2).max(80).optional(),
       slug: z.string().trim().optional(),
+      product_line_id: z.number().int().nullable().optional(),
       description: z.string().max(400).nullable().optional(),
       image_url: z.string().max(400).nullable().optional(),
       display_order: z.number().int().optional(),
@@ -524,6 +526,7 @@ adminRoutes.patch('/categories/:id', requireAdmin('products.manage'), async (c) 
     `UPDATE categories SET
        name = COALESCE(?, name),
        slug = COALESCE(?, slug),
+       product_line_id = CASE WHEN ? THEN ? ELSE product_line_id END,
        description = COALESCE(?, description),
        image_url = COALESCE(?, image_url),
        display_order = COALESCE(?, display_order),
@@ -535,6 +538,8 @@ adminRoutes.patch('/categories/:id', requireAdmin('products.manage'), async (c) 
     .bind(
       d.name ?? null,
       d.slug ? slugify(d.slug) : null,
+      d.product_line_id !== undefined ? 1 : 0,
+      d.product_line_id ?? null,
       d.description ?? null,
       d.image_url ?? null,
       d.display_order ?? null,
@@ -586,6 +591,7 @@ const productPayloadSchema = z.object({
   name: z.string().trim().min(2).max(160),
   sku: z.string().trim().min(2).max(60),
   slug: z.string().trim().optional(),
+  product_line_id: z.number().int().nullable().optional(),
   category_id: z.number().int().nullable().optional(),
   short_description: z.string().max(400).optional(),
   description: z.string().max(4000).optional(),
@@ -638,14 +644,14 @@ adminRoutes.post('/products', requireAdmin('products.manage'), async (c) => {
 
   const ins = await c.env.DB.prepare(
     `INSERT INTO products (
-      name, sku, slug, category_id, short_description, description, ingredients, nutrition_json,
+      name, sku, slug, product_line_id, category_id, short_description, description, ingredients, nutrition_json,
       allergen_info, cooking_instructions, cooking_time_minutes, storage_instructions, shelf_life,
       food_labelling_info, veg_type, tax_rate_bps, badges_json, is_visible, is_featured,
       is_bestseller, is_new_arrival, is_demo, seo_title, seo_description
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
-      d.name, d.sku, slug, d.category_id ?? null, d.short_description || null, d.description || null,
+      d.name, d.sku, slug, d.product_line_id ?? null, d.category_id ?? null, d.short_description || null, d.description || null,
       d.ingredients || null, d.nutrition ? JSON.stringify(d.nutrition) : null, d.allergen_info || null,
       d.cooking_instructions || null, d.cooking_time_minutes ?? null, d.storage_instructions || null,
       d.shelf_life || null, d.food_labelling_info || null, d.veg_type, d.tax_rate_bps,
@@ -701,14 +707,14 @@ adminRoutes.put('/products/:id', requireAdmin('products.manage'), async (c) => {
 
   await c.env.DB.prepare(
     `UPDATE products SET
-      name=?, sku=?, slug=?, category_id=?, short_description=?, description=?, ingredients=?, nutrition_json=?,
+      name=?, sku=?, slug=?, product_line_id=?, category_id=?, short_description=?, description=?, ingredients=?, nutrition_json=?,
       allergen_info=?, cooking_instructions=?, cooking_time_minutes=?, storage_instructions=?, shelf_life=?,
       food_labelling_info=?, veg_type=?, tax_rate_bps=?, badges_json=?, is_visible=?, is_featured=?,
       is_bestseller=?, is_new_arrival=?, is_demo=?, seo_title=?, seo_description=?, updated_at=datetime('now')
      WHERE id=?`
   )
     .bind(
-      d.name, d.sku, slug, d.category_id ?? null, d.short_description || null, d.description || null,
+      d.name, d.sku, slug, d.product_line_id ?? null, d.category_id ?? null, d.short_description || null, d.description || null,
       d.ingredients || null, d.nutrition ? JSON.stringify(d.nutrition) : null, d.allergen_info || null,
       d.cooking_instructions || null, d.cooking_time_minutes ?? null, d.storage_instructions || null,
       d.shelf_life || null, d.food_labelling_info || null, d.veg_type, d.tax_rate_bps,
