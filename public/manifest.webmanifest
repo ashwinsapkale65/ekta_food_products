@@ -1,0 +1,18 @@
+{
+  "name": "Ekta Food Products",
+  "short_name": "Ekta Pasta",
+  "description": "Every Shape. Every Taste. Every Moment. Delicious pasta shapes, recipes, and pantry favorites.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF5EB",
+  "theme_color": "#C8372D",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+# Copy this file to .dev.vars for local development secrets.
+# NEVER commit .dev.vars to GitHub!
+# For production, set secrets using: npx wrangler secret put <SECRET_NAME>
+
+# Optional: Require this token on /admin/setup before creating the first Super Admin
+ADMIN_SETUP_TOKEN=
+
+# Optional: Razorpay API Credentials (leave blank to run Cash on Delivery only)
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+RAZORPAY_WEBHOOK_SECRET=
+
+# Optional: Cloudflare Turnstile Secret Key (leave blank during local dev)
+TURNSTILE_SECRET_KEY=
+
+# Optional: Email Notification Provider (e.g. Resend)
+RESEND_API_KEY=
+EMAIL_FROM=orders@ektafoodproducts.com
+
+# Optional: WhatsApp Business Cloud API Integration
+WHATSAPP_API_TOKEN=
+WHATSAPP_PHONE_NUMBER_ID=

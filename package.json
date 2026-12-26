@@ -1,0 +1,42 @@
+{
+  "name": "ekta-food-products",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "cf-typegen": "wrangler types",
+    "db:migrate:local": "wrangler d1 migrations apply ekta-food-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply ekta-food-db --remote",
+    "db:seed:local": "wrangler d1 execute ekta-food-db --local --file=./seeds/demo_seed.sql",
+    "db:seed:remote": "wrangler d1 execute ekta-food-db --remote --file=./seeds/demo_seed.sql",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "framer-motion": "^12.38.0",
+    "hono": "^4.12.5",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-router-dom": "^7.13.1",
+    "recharts": "^3.8.0",
+    "zod": "^4.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.28.0",
+    "@tailwindcss/vite": "^4.2.2",
+    "@types/node": "^22.19.15",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.4",
+    "tailwindcss": "^4.2.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1",
+    "vitest": "^4.1.0",
+    "wrangler": "^4.77.0"
+  }
+}

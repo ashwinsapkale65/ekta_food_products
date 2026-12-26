@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --ekta-primary: #c8372d;
+  --ekta-secondary: #4a6b3c;
+  --ekta-accent: #d99b26;
+  --ekta-bg: #faf5eb;
+  --ekta-surface: #fffdf9;
+  --ekta-ink: #241a15;
+  --ekta-muted: #665448;
+  --ekta-border: #e8dcc8;
+  --ekta-radius: 1.25rem;
+  --ekta-btn-radius: 9999px;
+  --ekta-font-display: "Fraunces", Georgia, serif;
+  --ekta-font-body: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --ekta-font-mono: "JetBrains Mono", monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--ekta-bg);
+  color: var(--ekta-ink);
+  font-family: var(--ekta-font-body);
+}
+
+body {
+  background-color: var(--ekta-bg);
+  color: var(--ekta-ink);
+  font-family: var(--ekta-font-body);
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--ekta-font-display);
+}
+
+.font-mono-num {
+  font-family: var(--ekta-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-brand {
+  background-color: var(--ekta-primary);
+  color: #fffdf9;
+  border-radius: var(--ekta-btn-radius);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease, box-shadow 180ms ease;
+}
+.btn-brand:hover:not(:disabled) {
+  filter: brightness(0.93);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--ekta-primary) 55%, transparent);
+}
+.btn-brand:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-outline-brand {
+  border: 1.5px solid var(--ekta-ink);
+  color: var(--ekta-ink);
+  background: transparent;
+  border-radius: var(--ekta-btn-radius);
+  transition: all 180ms ease;
+}
+.btn-outline-brand:hover:not(:disabled) {
+  background: var(--ekta-ink);
+  color: #fffdf9;
+}
+
+.surface-card {
+  background-color: var(--ekta-surface);
+  border: 1px solid var(--ekta-border);
+  border-radius: var(--ekta-radius);
+}
+
+.pasta-grain {
+  background-image: radial-gradient(color-mix(in srgb, var(--ekta-ink) 6%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(6deg); }
+}
+@keyframes floatReverse {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(10px) rotate(-8deg); }
+}
+.animate-float-slow {
+  animation: floatSlow 7s ease-in-out infinite;
+}
+.animate-float-reverse {
+  animation: floatReverse 8.5s ease-in-out infinite;
+}
+
+.no-motion *, .no-motion *::before, .no-motion *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Custom thin scrollbars */
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .print-only { display: block !important; }
+}
