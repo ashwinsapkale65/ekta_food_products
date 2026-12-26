@@ -118,7 +118,7 @@ export function AdminApp() {
       <div className="min-h-screen grid place-items-center bg-[#F4EEE4] p-4">
         <div className="w-full max-w-md bg-white rounded-3xl border border-[#E6DAC6] p-8 shadow-xl space-y-5">
           <div className="text-center">
-            <img src={theme.logoUrl || '/favicon.svg'} alt={theme.brandName} className="h-12 w-12 rounded-2xl mx-auto mb-3 object-contain bg-white border border-[#E6DAC6] p-1" />
+            <img src={theme.logoUrl || '/images/ekta-logo-256.jpg'} alt={theme.brandName} className="h-14 w-14 rounded-full mx-auto mb-3 object-contain bg-white border border-[#E6DAC6] shadow-sm" />
             <h1 className="font-display text-3xl font-bold text-[#241A15]">First-Time Admin Setup</h1>
             <p className="text-xs text-[#665448] mt-1">
               Create your Super Admin account. Once created, this setup screen permanently locks.
@@ -162,7 +162,7 @@ export function AdminApp() {
       <div className="min-h-screen grid place-items-center bg-[#F4EEE4] p-4">
         <div className="w-full max-w-md bg-white rounded-3xl border border-[#E6DAC6] p-8 shadow-xl space-y-5">
           <div className="text-center">
-            <img src={theme.logoUrl || '/favicon.svg'} alt={theme.brandName} className="h-12 w-12 rounded-2xl mx-auto mb-3 object-contain bg-white border border-[#E6DAC6] p-1" />
+            <img src={theme.logoUrl || '/images/ekta-logo-256.jpg'} alt={theme.brandName} className="h-14 w-14 rounded-full mx-auto mb-3 object-contain bg-white border border-[#E6DAC6] shadow-sm" />
             <h1 className="font-display text-3xl font-bold text-[#241A15]">Ekta Store Admin</h1>
             <p className="text-xs text-[#665448] mt-1">Sign in to manage orders, products, CMS, and analytics.</p>
           </div>
@@ -203,7 +203,7 @@ export function AdminApp() {
     <div className="flex flex-col h-full bg-[#1F1612] text-[#F5ECDF]">
       <div className="p-5 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-2.5">
-          <img src={theme.logoUrl || '/favicon.svg'} alt={theme.brandName} className="h-8 w-8 rounded-lg object-contain bg-white p-0.5" />
+          <img src={theme.logoUrl || '/images/ekta-logo-256.jpg'} alt={theme.brandName} className="h-9 w-9 rounded-full object-contain bg-white" />
           <div className="leading-none">
             <div className="font-display font-bold text-base">Ekta Admin</div>
             <div className="text-[10px] opacity-60 uppercase tracking-wider mt-0.5">{admin.role_name}</div>

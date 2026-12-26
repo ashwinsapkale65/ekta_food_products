@@ -1,5 +1,5 @@
-const CACHE_NAME = 'ekta-foods-v1';
-const STATIC_ASSETS = ['/', '/offline.html', '/favicon.svg', '/manifest.webmanifest'];
+const CACHE_NAME = 'ekta-foods-v2';
+const STATIC_ASSETS = ['/', '/offline.html', '/images/ekta-favicon-64.png', '/images/ekta-logo-256.jpg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

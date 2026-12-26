@@ -339,7 +339,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
             <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
-              <img src={theme.logoUrl || '/favicon.svg'} alt={theme.brandName} className="h-8 sm:h-9 w-auto max-w-[110px] shrink-0 rounded-xl object-contain shadow-sm transition-transform group-hover:scale-105" />
+              <img src={theme.logoUrl || '/images/ekta-logo-256.jpg'} alt={theme.brandName} className="h-9 sm:h-10 w-auto max-w-[110px] shrink-0 rounded-full bg-white object-contain shadow-sm ring-1 ring-[#E8DCC8] transition-transform group-hover:scale-105" />
               <div className="leading-none min-w-0">
                 <span className="font-display text-[14px] min-[400px]:text-[16px] sm:text-xl font-bold tracking-tight block truncate">{theme.brandName}</span>
                 <span className="hidden sm:block text-[10px] tracking-[0.14em] uppercase text-[var(--ekta-muted)] mt-0.5 truncate">
@@ -483,7 +483,7 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2 space-y-4">
             <Link to="/" className="inline-flex items-center gap-3">
-              <img src={theme.logoUrl || '/favicon.svg'} alt={theme.brandName} className="h-10 w-auto max-w-[120px] rounded-xl object-contain" />
+              <img src={theme.logoUrl || '/images/ekta-logo-256.jpg'} alt={theme.brandName} className="h-12 w-auto max-w-[120px] rounded-full bg-white object-contain shadow-sm" />
               <div>
                 <div className="font-display text-2xl font-bold leading-tight">{theme.brandName}</div>
                 <div className="text-xs opacity-75">{theme.tagline}</div>

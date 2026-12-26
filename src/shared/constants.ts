@@ -30,8 +30,8 @@ export const ORDER_TIMELINE_STEPS: OrderStatus[] = [
 export const DEFAULT_THEME: ThemeConfig = {
   brandName: 'Ekta Food Products',
   tagline: 'Every Shape. Every Taste. Every Moment.',
-  logoUrl: '/favicon.svg',
-  faviconUrl: '/favicon.svg',
+  logoUrl: '/images/ekta-logo-256.jpg',
+  faviconUrl: '/images/ekta-favicon-64.png',
   primaryColor: '#C8372D',
   secondaryColor: '#4A6B3C',
   accentColor: '#D99B26',
