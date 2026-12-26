@@ -3,6 +3,7 @@ import { getCookie } from 'hono/cookie';
 import { z } from 'zod';
 import type { AppEnv } from '../types';
 import { computeCartSummary, getSiteSettings } from '../lib/db';
+import { dispatchOwnerAlert, formatOrderAlertMessage } from '../lib/notifications';
 import {
   checkRateLimit,
   generateOrderNumber,
@@ -266,7 +267,7 @@ checkoutRoutes.post('/place-order', optionalCustomer, async (c) => {
 
   await c.env.DB.batch(stmts);
 
-  // Non-blocking analytics + optional email notification
+  // Non-blocking analytics + free owner order alerts (CallMeBot WhatsApp / Telegram / Meta API) + optional email
   c.executionCtx.waitUntil(
     c.env.DB.prepare(
       `INSERT INTO analytics_events (visitor_id, event_type, entity_type, entity_id, entity_name, path)
@@ -276,6 +277,21 @@ checkoutRoutes.post('/place-order', optionalCustomer, async (c) => {
       .run()
       .catch(() => undefined)
   );
+
+  const alertMsg = formatOrderAlertMessage({
+    orderNumber,
+    customerName: input.customer_name,
+    customerPhone: input.customer_phone,
+    address: [input.shipping_address_line1, input.shipping_address_line2].filter(Boolean).join(', '),
+    city: input.city,
+    state: input.state,
+    pincode: input.pincode,
+    paymentMethod: input.payment_method,
+    totalPaise: cart.total_paise,
+    items: cart.items.map((it) => ({ name: it.product_name, variant: it.variant_label, qty: it.quantity })),
+    siteUrl: c.env.SITE_URL || 'https://ektafoodproducts.com',
+  });
+  c.executionCtx.waitUntil(dispatchOwnerAlert(c.env, alertMsg).catch(() => undefined));
 
   if (c.env.RESEND_API_KEY && settings.orderNotificationsEmailEnabled) {
     c.executionCtx.waitUntil(

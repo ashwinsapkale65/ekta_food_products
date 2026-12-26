@@ -14,6 +14,7 @@ import {
   writeAuditLog,
 } from '../lib/db';
 import { getClientIp, slugify } from '../lib/security';
+import { dispatchOwnerAlert, loadNotificationConfig } from '../lib/notifications';
 import { requireAdmin } from '../middleware/auth';
 
 export const adminCmsRoutes = new Hono<AppEnv>();
@@ -540,6 +541,74 @@ adminCmsRoutes.post('/pincodes', requireAdmin('settings.manage'), async (c) => {
 adminCmsRoutes.delete('/pincodes/:pincode', requireAdmin('settings.manage'), async (c) => {
   await c.env.DB.prepare('DELETE FROM serviceable_pincodes WHERE pincode = ?').bind(c.req.param('pincode')).run();
   return c.json({ ok: true });
+});
+
+// =============================================================================
+// FREE AUTOMATIC ORDER ALERTS (CALLMEBOT WHATSAPP & TELEGRAM BOT)
+// Secret keys are NEVER returned to the browser — only configured boolean flags.
+// =============================================================================
+adminCmsRoutes.get('/notifications', requireAdmin('settings.manage'), async (c) => {
+  const cfg = await loadNotificationConfig(c.env);
+  return c.json({
+    callmebotPhone: cfg.callmebotPhone,
+    callmebotConfigured: Boolean(cfg.callmebotApiKey),
+    telegramChatId: cfg.telegramChatId,
+    telegramConfigured: Boolean(cfg.telegramBotToken && cfg.telegramChatId),
+    metaConfigured: Boolean(cfg.metaToken && cfg.metaPhoneNumberId),
+  });
+});
+
+adminCmsRoutes.put('/notifications', requireAdmin('settings.manage'), async (c) => {
+  const body = z
+    .object({
+      callmebot_phone: z.string().max(24).optional(),
+      callmebot_api_key: z.string().max(120).optional(),
+      telegram_bot_token: z.string().max(160).optional(),
+      telegram_chat_id: z.string().max(60).optional(),
+    })
+    .safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ error: 'Invalid notification settings' }, 400);
+
+  const d = body.data;
+  const pairs: Array<[string, string]> = [];
+  if (d.callmebot_phone !== undefined) pairs.push(['callmebot_phone', d.callmebot_phone.replace(/\D/g, '')]);
+  if (d.callmebot_api_key !== undefined && d.callmebot_api_key.trim() !== '') {
+    pairs.push(['callmebot_api_key', d.callmebot_api_key.trim()]);
+  }
+  if (d.telegram_bot_token !== undefined && d.telegram_bot_token.trim() !== '') {
+    pairs.push(['telegram_bot_token', d.telegram_bot_token.trim()]);
+  }
+  if (d.telegram_chat_id !== undefined) pairs.push(['telegram_chat_id', d.telegram_chat_id.trim()]);
+
+  if (pairs.length > 0) {
+    await c.env.DB.batch(
+      pairs.map(([k, v]) =>
+        c.env.DB.prepare(
+          `INSERT INTO private_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`
+        ).bind(k, v)
+      )
+    );
+  }
+  const cfg = await loadNotificationConfig(c.env);
+  return c.json({
+    ok: true,
+    callmebotPhone: cfg.callmebotPhone,
+    callmebotConfigured: Boolean(cfg.callmebotApiKey),
+    telegramChatId: cfg.telegramChatId,
+    telegramConfigured: Boolean(cfg.telegramBotToken && cfg.telegramChatId),
+  });
+});
+
+adminCmsRoutes.post('/notifications/test', requireAdmin('settings.manage'), async (c) => {
+  const results = await dispatchOwnerAlert(
+    c.env,
+    `Test Alert from Ekta Food Products!\nAutomatic order notifications are working on ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}.`
+  );
+  if (results.length === 0) {
+    return c.json({ error: 'No automatic alert channel configured yet. Save your CallMeBot API key or Telegram Bot token first.' }, 400);
+  }
+  return c.json({ results });
 });
 
 // =============================================================================
