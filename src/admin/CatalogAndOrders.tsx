@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Archive, Copy, Download, Edit3, MessageCircle, Plus, Search, Trash2, X } from 'lucide-react';
+import { Archive, Copy, Download, Edit3, MessageCircle, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatINR, rupeesToPaise, paiseToRupees } from '../shared/money';
 import { ORDER_STATUS_META } from '../shared/constants';
@@ -179,9 +179,72 @@ export function AdminOrders() {
   );
 }
 
+function ImageUploadField({
+  label,
+  value,
+  folder,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  folder: string;
+  onChange: (url: string) => void;
+}) {
+  const { toast } = useStore();
+  const [uploading, setUploading] = useState(false);
+
+  return (
+    <div className="space-y-1.5">
+      <div className="text-xs font-semibold text-[#241A15]">{label}</div>
+      <div className="flex items-center gap-2.5">
+        <div className="h-12 w-12 rounded-xl overflow-hidden bg-[#EADCC8] border border-[#E6DAC6] shrink-0">
+          {value ? <img src={value} alt={label} className="w-full h-full object-cover" /> : null}
+        </div>
+        <input
+          placeholder="/images/... or uploaded URL"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="flex-1 min-w-0 rounded-xl border border-[#E6DAC6] bg-[#FAF5EB] px-3 py-2 text-xs"
+        />
+        <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#241A15] hover:bg-[#3A2B23] text-white px-3 py-2 text-xs font-semibold cursor-pointer shrink-0">
+          <Upload className="h-3.5 w-3.5" />
+          <span>{uploading ? 'Uploading…' : 'Upload'}</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setUploading(true);
+              try {
+                const fd = new FormData();
+                fd.append('file', file);
+                fd.append('folder', folder);
+                const res = await api<{ asset: { public_url: string } }>('/api/admin/cms/media/upload', {
+                  method: 'POST',
+                  body: fd,
+                });
+                onChange(res.asset.public_url);
+                toast('Image uploaded!');
+              } catch (err) {
+                toast(err instanceof Error ? err.message : 'Upload failed', 'error');
+              } finally {
+                setUploading(false);
+                e.target.value = '';
+              }
+            }}
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
+
 export function AdminProductLines() {
   const { toast, refreshBootstrap } = useStore();
   const [lines, setLines] = useState<ProductLine[]>([]);
+  const [editingLine, setEditingLine] = useState<any>(null);
   const [form, setForm] = useState({
     name: '',
     tagline: '',
@@ -202,11 +265,11 @@ export function AdminProductLines() {
         <div>
           <h3 className="font-display text-xl font-bold">Product Lines / Store Departments</h3>
           <p className="text-xs text-[#665448] mt-0.5">
-            Create a dedicated storefront section for any food line — Pasta, Popcorn, Noodles, Sauces, Namkeen, or anything you launch next. Each line gets its own live page at <code>/line/&lt;slug&gt;</code>!
+            Create or edit any food line — Pasta, Popcorn, Noodles, Sauces, Namkeen, or anything you launch next. Click <strong>Edit</strong> on any line below to upload a custom image, change colors, tagline, or text.
           </p>
         </div>
         <form
-          className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm"
+          className="space-y-3 text-sm"
           onSubmit={async (e) => {
             e.preventDefault();
             try {
@@ -223,21 +286,29 @@ export function AdminProductLines() {
             }
           }}
         >
-          <input required placeholder="Line Name (e.g. Popcorn)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
-          <input placeholder="Tagline (e.g. Crunchy Movie Snacks)" value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
-          <input placeholder="Image URL" value={form.card_image_url} onChange={(e) => setForm({ ...form, card_image_url: e.target.value, hero_image_url: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
-          <div className="flex items-center gap-2">
-            <input type="color" value={form.accent_color} onChange={(e) => setForm({ ...form, accent_color: e.target.value })} className="h-10 w-12 rounded-xl border border-[#E6DAC6]" title="Brand accent color" />
-            <label className="text-xs font-medium flex items-center gap-1.5"><input type="checkbox" checked={form.coming_soon} onChange={(e) => setForm({ ...form, coming_soon: e.target.checked })} className="accent-[#C8372D]" /> Soon</label>
-            <button type="submit" className="ml-auto rounded-full bg-[#C8372D] text-white px-4 py-2 text-xs font-semibold cursor-pointer">+ Add Line</button>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input required placeholder="Line Name (e.g. Popcorn)" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
+            <input placeholder="Tagline (e.g. Crunchy Movie Snacks)" value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
+            <input placeholder="CTA Label (e.g. Enter Popcorn)" value={form.cta_label} onChange={(e) => setForm({ ...form, cta_label: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
+            <div className="flex items-center gap-2">
+              <input type="color" value={form.accent_color} onChange={(e) => setForm({ ...form, accent_color: e.target.value })} className="h-10 w-12 rounded-xl border border-[#E6DAC6]" title="Brand accent color" />
+              <label className="text-xs font-medium flex items-center gap-1.5"><input type="checkbox" checked={form.coming_soon} onChange={(e) => setForm({ ...form, coming_soon: e.target.checked })} className="accent-[#C8372D]" /> Soon</label>
+              <button type="submit" className="ml-auto rounded-full bg-[#C8372D] text-white px-4 py-2 text-xs font-semibold cursor-pointer">+ Add Line</button>
+            </div>
           </div>
+          <ImageUploadField
+            label="Line Image (upload from device up to 700 KB, or paste URL)"
+            value={form.card_image_url}
+            folder="product-lines"
+            onChange={(url) => setForm({ ...form, card_image_url: url, hero_image_url: url })}
+          />
         </form>
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {lines.map((pl) => (
           <div key={pl.id} className="bg-white rounded-2xl border border-[#E6DAC6] overflow-hidden flex flex-col">
-            <div className="relative h-36 bg-[#EADCC8]">
+            <div className="relative h-40 bg-[#EADCC8]">
               <img src={pl.card_image_url || pl.hero_image_url || '/images/cat-combo.jpg'} alt={pl.name} className="w-full h-full object-cover" />
               <span className="absolute top-3 left-3 rounded-full px-3 py-1 text-[10px] font-bold uppercase text-white" style={{ backgroundColor: pl.accent_color }}>
                 {pl.coming_soon ? 'Coming Soon' : 'Live'}
@@ -252,7 +323,24 @@ export function AdminProductLines() {
                 {pl.tagline && <div className="text-xs text-[#665448] mt-1">{pl.tagline}</div>}
               </div>
               <div className="mt-auto pt-3 flex flex-wrap gap-1.5 text-xs">
-                <a href={`/line/${pl.slug}`} target="_blank" rel="noreferrer" className="rounded-lg border border-[#E6DAC6] px-2.5 py-1 font-semibold hover:bg-[#FAF5EB]">View Page</a>
+                <button
+                  onClick={() =>
+                    setEditingLine({
+                      ...pl,
+                      coming_soon: Boolean(pl.coming_soon),
+                      is_visible: Boolean(pl.is_visible),
+                      card_image_url: pl.card_image_url || '',
+                      hero_image_url: pl.hero_image_url || '',
+                      tagline: pl.tagline || '',
+                      description: pl.description || '',
+                      cta_label: pl.cta_label || `Enter ${pl.name} Store`,
+                    })
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#C8372D] text-white px-3 py-1.5 font-semibold cursor-pointer"
+                >
+                  <Edit3 className="h-3.5 w-3.5" /> Edit / Change Image
+                </button>
+                <a href={`/line/${pl.slug}`} target="_blank" rel="noreferrer" className="rounded-lg border border-[#E6DAC6] px-2.5 py-1.5 font-semibold hover:bg-[#FAF5EB]">View</a>
                 <button
                   onClick={async () => {
                     await api(`/api/admin/cms/product-lines/${pl.id}`, { method: 'PATCH', body: JSON.stringify({ coming_soon: !pl.coming_soon }) });
@@ -260,7 +348,7 @@ export function AdminProductLines() {
                     await load();
                     await refreshBootstrap(false);
                   }}
-                  className="rounded-lg border border-[#E6DAC6] px-2.5 py-1 font-semibold cursor-pointer"
+                  className="rounded-lg border border-[#E6DAC6] px-2.5 py-1.5 font-semibold cursor-pointer"
                 >
                   {pl.coming_soon ? 'Launch Live' : 'Set Soon'}
                 </button>
@@ -270,7 +358,7 @@ export function AdminProductLines() {
                     await load();
                     await refreshBootstrap(false);
                   }}
-                  className="rounded-lg border border-[#E6DAC6] px-2.5 py-1 cursor-pointer"
+                  className="rounded-lg border border-[#E6DAC6] px-2.5 py-1.5 cursor-pointer"
                 >
                   {pl.is_visible ? 'Hide' : 'Show'}
                 </button>
@@ -281,7 +369,7 @@ export function AdminProductLines() {
                     await load();
                     await refreshBootstrap(false);
                   }}
-                  className="ml-auto p-1 text-[#C8372D] cursor-pointer"
+                  className="ml-auto p-1.5 text-[#C8372D] cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -290,6 +378,135 @@ export function AdminProductLines() {
           </div>
         ))}
       </div>
+
+      {editingLine && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex justify-end" onClick={() => setEditingLine(null)}>
+          <div className="w-full max-w-xl bg-white h-full overflow-y-auto p-6 space-y-5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center border-b border-[#E6DAC6] pb-3">
+              <div>
+                <h3 className="font-display text-2xl font-bold">Edit Product Line</h3>
+                <p className="text-xs text-[#665448]">Changes go live on <code>/</code> and <code>/line/{editingLine.slug}</code> immediately after saving.</p>
+              </div>
+              <button onClick={() => setEditingLine(null)} className="p-1 cursor-pointer"><X className="h-5 w-5" /></button>
+            </div>
+
+            <div className="space-y-4 text-sm">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">Line Name
+                  <input value={editingLine.name} onChange={(e) => setEditingLine({ ...editingLine, name: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E6DAC6] bg-[#FAF5EB] px-3 py-2 text-sm font-normal" />
+                </label>
+                <label className="text-xs font-semibold">URL Slug
+                  <input value={editingLine.slug} onChange={(e) => setEditingLine({ ...editingLine, slug: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E6DAC6] bg-[#FAF5EB] px-3 py-2 text-sm font-normal" />
+                </label>
+              </div>
+
+              <ImageUploadField
+                label="Homepage Card Image"
+                value={editingLine.card_image_url}
+                folder="product-lines"
+                onChange={(url) => setEditingLine({ ...editingLine, card_image_url: url })}
+              />
+
+              <ImageUploadField
+                label="Dedicated Line Page Hero Banner Image"
+                value={editingLine.hero_image_url}
+                folder="product-lines"
+                onChange={(url) => setEditingLine({ ...editingLine, hero_image_url: url })}
+              />
+
+              <div className="text-[11px] text-[#665448]">
+                <div className="font-semibold mb-1.5">Quick-pick built-in images:</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    '/images/hero-pasta-feast.jpg',
+                    '/images/hero-masala-pasta.jpg',
+                    '/images/hero-family-pasta.jpg',
+                    '/images/cat-combo.jpg',
+                    '/images/cat-penne.jpg',
+                    '/images/cat-fusilli.jpg',
+                    '/images/cat-macaroni.jpg',
+                    '/images/cat-vermicelli.jpg',
+                    '/images/story-wheat-to-plate.jpg',
+                  ].map((img) => (
+                    <button
+                      type="button"
+                      key={img}
+                      onClick={() => setEditingLine({ ...editingLine, card_image_url: img, hero_image_url: img })}
+                      className={`h-10 w-10 rounded-lg overflow-hidden border-2 cursor-pointer ${editingLine.card_image_url === img ? 'border-[#C8372D]' : 'border-transparent'}`}
+                      title={img}
+                    >
+                      <img src={img} alt="" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="block text-xs font-semibold">Tagline
+                <input value={editingLine.tagline} onChange={(e) => setEditingLine({ ...editingLine, tagline: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E6DAC6] bg-[#FAF5EB] px-3 py-2 text-sm font-normal" />
+              </label>
+
+              <label className="block text-xs font-semibold">Description
+                <textarea rows={3} value={editingLine.description} onChange={(e) => setEditingLine({ ...editingLine, description: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E6DAC6] bg-[#FAF5EB] px-3 py-2 text-sm font-normal" />
+              </label>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <label className="text-xs font-semibold col-span-2">Button Label
+                  <input value={editingLine.cta_label} onChange={(e) => setEditingLine({ ...editingLine, cta_label: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E6DAC6] bg-[#FAF5EB] px-3 py-2 text-sm font-normal" />
+                </label>
+                <label className="text-xs font-semibold">Accent Color
+                  <input type="color" value={editingLine.accent_color || '#C8372D'} onChange={(e) => setEditingLine({ ...editingLine, accent_color: e.target.value })} className="mt-1 w-full h-10 rounded-xl border border-[#E6DAC6]" />
+                </label>
+                <label className="text-xs font-semibold">Order
+                  <input type="number" value={editingLine.display_order ?? 1} onChange={(e) => setEditingLine({ ...editingLine, display_order: Number(e.target.value) })} className="mt-1 w-full rounded-xl border border-[#E6DAC6] bg-[#FAF5EB] px-3 py-2 text-sm font-normal" />
+                </label>
+              </div>
+
+              <div className="flex gap-5 text-xs font-semibold pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={editingLine.coming_soon} onChange={(e) => setEditingLine({ ...editingLine, coming_soon: e.target.checked })} className="accent-[#C8372D] h-4 w-4" />
+                  Mark as Coming Soon
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={editingLine.is_visible} onChange={(e) => setEditingLine({ ...editingLine, is_visible: e.target.checked })} className="accent-[#C8372D] h-4 w-4" />
+                  Visible on Storefront
+                </label>
+              </div>
+            </div>
+
+            <button
+              onClick={async () => {
+                try {
+                  await api(`/api/admin/cms/product-lines/${editingLine.id}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({
+                      name: editingLine.name,
+                      slug: editingLine.slug,
+                      tagline: editingLine.tagline,
+                      description: editingLine.description,
+                      card_image_url: editingLine.card_image_url,
+                      hero_image_url: editingLine.hero_image_url,
+                      cta_label: editingLine.cta_label,
+                      accent_color: editingLine.accent_color,
+                      display_order: Number(editingLine.display_order || 1),
+                      coming_soon: Boolean(editingLine.coming_soon),
+                      is_visible: Boolean(editingLine.is_visible),
+                    }),
+                  });
+                  toast(`${editingLine.name} updated live!`);
+                  setEditingLine(null);
+                  await load();
+                  await refreshBootstrap(false);
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : 'Unable to save product line', 'error');
+                }
+              }}
+              className="w-full rounded-full bg-[#C8372D] text-white py-3 text-sm font-semibold cursor-pointer"
+            >
+              Save Changes Live
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -389,7 +606,14 @@ export function AdminProducts() {
               <textarea rows={3} placeholder="Full description" value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="sm:col-span-2 rounded-xl border border-[#E6DAC6] px-3 py-2" />
               <input placeholder="Ingredients declaration" value={editing.ingredients || ''} onChange={(e) => setEditing({ ...editing, ingredients: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
               <input placeholder="Shelf life" value={editing.shelf_life || ''} onChange={(e) => setEditing({ ...editing, shelf_life: e.target.value })} className="rounded-xl border border-[#E6DAC6] px-3 py-2" />
-              <input placeholder="Primary image URL (e.g. /images/cat-penne.jpg)" value={editing.images[0]?.url || ''} onChange={(e) => setEditing({ ...editing, images: [{ ...editing.images[0], url: e.target.value }, ...editing.images.slice(1)] })} className="sm:col-span-2 rounded-xl border border-[#E6DAC6] px-3 py-2" />
+              <div className="sm:col-span-2">
+                <ImageUploadField
+                  label="Primary Product Image"
+                  value={editing.images[0]?.url || ''}
+                  folder="products"
+                  onChange={(url) => setEditing({ ...editing, images: [{ ...editing.images[0], url }, ...editing.images.slice(1)] })}
+                />
+              </div>
             </div>
             <div className="flex flex-wrap gap-4 text-xs font-medium">
               {(['is_visible', 'is_featured', 'is_bestseller', 'is_new_arrival', 'is_demo'] as const).map((k) => (
