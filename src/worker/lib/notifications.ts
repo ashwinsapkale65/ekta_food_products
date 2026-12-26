@@ -2,12 +2,17 @@ import type { WorkerBindings } from '../types';
 import { logJson } from './security';
 
 export interface NotificationConfig {
+  ntfyTopic: string;
   callmebotPhone: string;
   callmebotApiKey: string;
   telegramBotToken: string;
   telegramChatId: string;
   metaToken: string;
   metaPhoneNumberId: string;
+}
+
+export function isValidNtfyTopic(raw: string): boolean {
+  return /^[A-Za-z0-9_-]{6,80}$/.test(raw.trim());
 }
 
 function normalizePhoneDigits(raw: string): string {
@@ -20,7 +25,7 @@ function normalizePhoneDigits(raw: string): string {
 export async function loadNotificationConfig(env: WorkerBindings): Promise<NotificationConfig> {
   const rows = await env.DB.prepare(
     `SELECT key, value FROM private_settings
-     WHERE key IN ('callmebot_phone', 'callmebot_api_key', 'telegram_bot_token', 'telegram_chat_id')`
+     WHERE key IN ('ntfy_topic', 'callmebot_phone', 'callmebot_api_key', 'telegram_bot_token', 'telegram_chat_id')`
   )
     .all<{ key: string; value: string }>()
     .catch(() => ({ results: [] as Array<{ key: string; value: string }> }));
@@ -42,6 +47,7 @@ export async function loadNotificationConfig(env: WorkerBindings): Promise<Notif
   }
 
   return {
+    ntfyTopic: map.get('ntfy_topic') || env.NTFY_TOPIC || '',
     callmebotPhone: normalizePhoneDigits(map.get('callmebot_phone') || fallbackWa),
     callmebotApiKey: map.get('callmebot_api_key') || env.CALLMEBOT_API_KEY || '',
     telegramBotToken: map.get('telegram_bot_token') || env.TELEGRAM_BOT_TOKEN || '',
@@ -79,19 +85,59 @@ export function formatOrderAlertMessage(params: {
 }
 
 export interface DispatchResult {
-  channel: 'callmebot_whatsapp' | 'telegram' | 'meta_whatsapp';
+  channel: 'ntfy' | 'callmebot_whatsapp' | 'telegram' | 'meta_whatsapp';
   ok: boolean;
   detail?: string;
 }
 
+export interface DispatchOptions {
+  title?: string;
+  clickUrl?: string;
+}
+
+function toAsciiHeader(input: string): string {
+  return input.replace(/[^\x20-\x7E]/g, '-').trim() || 'Ekta Food Products Order Alert';
+}
+
 export async function dispatchOwnerAlert(
   env: WorkerBindings,
-  message: string
+  message: string,
+  options?: DispatchOptions
 ): Promise<DispatchResult[]> {
   const cfg = await loadNotificationConfig(env);
   const results: DispatchResult[] = [];
+  const siteAdminUrl = `${(env.SITE_URL || 'https://ektafoodproducts.com').replace(/\/$/, '')}/admin`;
 
-  // 1. Free Automatic WhatsApp via CallMeBot (personal alert to owner's WhatsApp)
+  // 1. Free Instant Phone Push via ntfy.sh (no account, no API key, tap opens /admin)
+  if (cfg.ntfyTopic && isValidNtfyTopic(cfg.ntfyTopic)) {
+    try {
+      const res = await fetch(`https://ntfy.sh/${encodeURIComponent(cfg.ntfyTopic)}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          Title: toAsciiHeader(options?.title || 'New Order - Ekta Food Products'),
+          Priority: 'high',
+          Tags: 'shopping_cart,package',
+          Click: options?.clickUrl || siteAdminUrl,
+        },
+        body: message,
+      });
+      const ok = res.ok;
+      results.push({
+        channel: 'ntfy',
+        ok,
+        detail: ok ? 'Sent to ntfy phone app' : `HTTP ${res.status}`,
+      });
+    } catch (err) {
+      results.push({
+        channel: 'ntfy',
+        ok: false,
+        detail: err instanceof Error ? err.message : 'Network error',
+      });
+    }
+  }
+
+  // 2. Free Automatic WhatsApp via CallMeBot (personal alert to owner's WhatsApp)
   if (cfg.callmebotPhone && cfg.callmebotApiKey) {
     try {
       const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(
@@ -106,7 +152,7 @@ export async function dispatchOwnerAlert(
     }
   }
 
-  // 2. Official Free Forever Telegram Bot Alert (unlimited instant phone notification)
+  // 3. Official Free Forever Telegram Bot Alert (unlimited instant phone notification)
   if (cfg.telegramBotToken && cfg.telegramChatId) {
     try {
       const res = await fetch(`https://api.telegram.org/bot${cfg.telegramBotToken}/sendMessage`, {
@@ -121,7 +167,7 @@ export async function dispatchOwnerAlert(
     }
   }
 
-  // 3. Optional Meta WhatsApp Business Cloud API (if configured later)
+  // 4. Optional Meta WhatsApp Business Cloud API (if configured later)
   if (cfg.metaToken && cfg.metaPhoneNumberId && cfg.callmebotPhone) {
     try {
       const res = await fetch(`https://graph.facebook.com/v20.0/${cfg.metaPhoneNumberId}/messages`, {

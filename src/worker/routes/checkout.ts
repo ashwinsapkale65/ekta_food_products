@@ -278,6 +278,7 @@ checkoutRoutes.post('/place-order', optionalCustomer, async (c) => {
       .catch(() => undefined)
   );
 
+  const adminBaseUrl = (c.env.SITE_URL || 'https://ektafoodproducts.com').replace(/\/$/, '');
   const alertMsg = formatOrderAlertMessage({
     orderNumber,
     customerName: input.customer_name,
@@ -289,9 +290,14 @@ checkoutRoutes.post('/place-order', optionalCustomer, async (c) => {
     paymentMethod: input.payment_method,
     totalPaise: cart.total_paise,
     items: cart.items.map((it) => ({ name: it.product_name, variant: it.variant_label, qty: it.quantity })),
-    siteUrl: c.env.SITE_URL || 'https://ektafoodproducts.com',
+    siteUrl: adminBaseUrl,
   });
-  c.executionCtx.waitUntil(dispatchOwnerAlert(c.env, alertMsg).catch(() => undefined));
+  c.executionCtx.waitUntil(
+    dispatchOwnerAlert(c.env, alertMsg, {
+      title: `New Order - ${orderNumber}`,
+      clickUrl: `${adminBaseUrl}/admin`,
+    }).catch(() => undefined)
+  );
 
   if (c.env.RESEND_API_KEY && settings.orderNotificationsEmailEnabled) {
     c.executionCtx.waitUntil(

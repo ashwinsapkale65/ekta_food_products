@@ -14,7 +14,7 @@ import {
   writeAuditLog,
 } from '../lib/db';
 import { getClientIp, slugify } from '../lib/security';
-import { dispatchOwnerAlert, loadNotificationConfig } from '../lib/notifications';
+import { dispatchOwnerAlert, isValidNtfyTopic, loadNotificationConfig } from '../lib/notifications';
 import { requireAdmin } from '../middleware/auth';
 
 export const adminCmsRoutes = new Hono<AppEnv>();
@@ -544,12 +544,13 @@ adminCmsRoutes.delete('/pincodes/:pincode', requireAdmin('settings.manage'), asy
 });
 
 // =============================================================================
-// FREE AUTOMATIC ORDER ALERTS (CALLMEBOT WHATSAPP & TELEGRAM BOT)
-// Secret keys are NEVER returned to the browser — only configured boolean flags.
+// FREE AUTOMATIC ORDER ALERTS (NTFY PUSH, TELEGRAM BOT & CALLMEBOT WHATSAPP)
+// Secret keys/topics are NEVER returned to the browser — only configured boolean flags.
 // =============================================================================
 adminCmsRoutes.get('/notifications', requireAdmin('settings.manage'), async (c) => {
   const cfg = await loadNotificationConfig(c.env);
   return c.json({
+    ntfyConfigured: Boolean(cfg.ntfyTopic),
     callmebotPhone: cfg.callmebotPhone,
     callmebotConfigured: Boolean(cfg.callmebotApiKey),
     telegramChatId: cfg.telegramChatId,
@@ -561,6 +562,7 @@ adminCmsRoutes.get('/notifications', requireAdmin('settings.manage'), async (c) 
 adminCmsRoutes.put('/notifications', requireAdmin('settings.manage'), async (c) => {
   const body = z
     .object({
+      ntfy_topic: z.string().max(100).optional(),
       callmebot_phone: z.string().max(24).optional(),
       callmebot_api_key: z.string().max(120).optional(),
       telegram_bot_token: z.string().max(160).optional(),
@@ -571,6 +573,16 @@ adminCmsRoutes.put('/notifications', requireAdmin('settings.manage'), async (c) 
 
   const d = body.data;
   const pairs: Array<[string, string]> = [];
+  if (d.ntfy_topic !== undefined && d.ntfy_topic.trim() !== '') {
+    const cleaned = d.ntfy_topic.trim();
+    if (!isValidNtfyTopic(cleaned)) {
+      return c.json(
+        { error: 'ntfy topic must be 6-80 characters using only letters, numbers, hyphens (-), or underscores (_).' },
+        400
+      );
+    }
+    pairs.push(['ntfy_topic', cleaned]);
+  }
   if (d.callmebot_phone !== undefined) pairs.push(['callmebot_phone', d.callmebot_phone.replace(/\D/g, '')]);
   if (d.callmebot_api_key !== undefined && d.callmebot_api_key.trim() !== '') {
     pairs.push(['callmebot_api_key', d.callmebot_api_key.trim()]);
@@ -593,6 +605,7 @@ adminCmsRoutes.put('/notifications', requireAdmin('settings.manage'), async (c) 
   const cfg = await loadNotificationConfig(c.env);
   return c.json({
     ok: true,
+    ntfyConfigured: Boolean(cfg.ntfyTopic),
     callmebotPhone: cfg.callmebotPhone,
     callmebotConfigured: Boolean(cfg.callmebotApiKey),
     telegramChatId: cfg.telegramChatId,
@@ -603,10 +616,14 @@ adminCmsRoutes.put('/notifications', requireAdmin('settings.manage'), async (c) 
 adminCmsRoutes.post('/notifications/test', requireAdmin('settings.manage'), async (c) => {
   const results = await dispatchOwnerAlert(
     c.env,
-    `Test Alert from Ekta Food Products!\nAutomatic order notifications are working on ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}.`
+    `Test Alert from Ekta Food Products!\nAutomatic order notifications are working on ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}.`,
+    {
+      title: 'Test Alert - Ekta Food Products',
+      clickUrl: `${(c.env.SITE_URL || 'https://ektafoodproducts.com').replace(/\/$/, '')}/admin`,
+    }
   );
   if (results.length === 0) {
-    return c.json({ error: 'No automatic alert channel configured yet. Save your CallMeBot API key or Telegram Bot token first.' }, 400);
+    return c.json({ error: 'No automatic alert channel configured yet. Save an ntfy topic, Telegram Bot token, or CallMeBot API key first.' }, 400);
   }
   return c.json({ results });
 });

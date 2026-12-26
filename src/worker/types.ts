@@ -11,6 +11,7 @@ export type WorkerBindings = Env & {
   EMAIL_FROM?: string;
   WHATSAPP_API_TOKEN?: string;
   WHATSAPP_PHONE_NUMBER_ID?: string;
+  NTFY_TOPIC?: string;
   CALLMEBOT_API_KEY?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;

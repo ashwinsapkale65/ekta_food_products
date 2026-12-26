@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2, CheckCircle2, AlertCircle, Bell, Send } from 'lucide-react';
+import { Trash2, CheckCircle2, AlertCircle, Bell, Send, Copy, RefreshCw } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatINR, rupeesToPaise } from '../shared/money';
 import { useStore } from '../context/StoreContext';
@@ -11,8 +11,8 @@ export function AdminSettings() {
   const [envStatus, setEnvStatus] = useState<Record<string, boolean>>({});
   const [pincodes, setPincodes] = useState<any[]>([]);
   const [pinForm, setPinForm] = useState({ pincode: '', city: '', state: '', estimated_days: 4, cod_available: true });
-  const [notif, setNotif] = useState({ callmebotPhone: '', callmebotConfigured: false, telegramChatId: '', telegramConfigured: false, metaConfigured: false });
-  const [notifForm, setNotifForm] = useState({ callmebot_phone: '', callmebot_api_key: '', telegram_bot_token: '', telegram_chat_id: '' });
+  const [notif, setNotif] = useState({ ntfyConfigured: false, callmebotPhone: '', callmebotConfigured: false, telegramChatId: '', telegramConfigured: false, metaConfigured: false });
+  const [notifForm, setNotifForm] = useState({ ntfy_topic: '', callmebot_phone: '', callmebot_api_key: '', telegram_bot_token: '', telegram_chat_id: '' });
   const [testingAlert, setTestingAlert] = useState(false);
 
   const load = () =>
@@ -133,10 +133,10 @@ export function AdminSettings() {
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6DAC6] pb-3">
           <div>
             <h3 className="font-display text-xl font-bold flex items-center gap-2">
-              <Bell className="h-5 w-5 text-[#25D366]" /> Free Automatic Order Alerts (WhatsApp & Telegram)
+              <Bell className="h-5 w-5 text-[#25D366]" /> Free Automatic Order Alerts (ntfy, Telegram & WhatsApp)
             </h3>
             <p className="text-xs text-[#665448] mt-1">
-              Receive an automatic message on your phone the second any customer places an order — <strong>₹0 cost, no Meta Business API required</strong>.
+              Get an instant phone alert the second any customer places an order — <strong>₹0 cost</strong>. You can enable one or all three channels together.
             </p>
           </div>
           <button
@@ -161,52 +161,74 @@ export function AdminSettings() {
         </div>
 
         <form
-          className="grid md:grid-cols-2 gap-5"
+          className="grid md:grid-cols-3 gap-5"
           onSubmit={async (e) => {
             e.preventDefault();
             try {
               const res = await api<any>('/api/admin/cms/notifications', { method: 'PUT', body: JSON.stringify(notifForm) });
               setNotif((prev) => ({ ...prev, ...res }));
-              setNotifForm((f) => ({ ...f, callmebot_api_key: '', telegram_bot_token: '' }));
+              setNotifForm((f) => ({ ...f, ntfy_topic: '', callmebot_api_key: '', telegram_bot_token: '' }));
               toast('Alert settings saved securely! Click Send Test Alert to verify.');
             } catch (err) {
               toast(err instanceof Error ? err.message : 'Failed to save', 'error');
             }
           }}
         >
-          {/* Option 1: CallMeBot Free WhatsApp */}
-          <div className="rounded-2xl bg-[#F4FAF5] border border-[#CBE6D0] p-4 space-y-3 text-xs">
-            <div className="flex items-center justify-between">
-              <strong className="text-sm text-[#1E5B2D]">Option 1: Free WhatsApp (CallMeBot)</strong>
-              <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${notif.callmebotConfigured ? 'bg-[#25D366] text-white' : 'bg-white text-[#665448]'}`}>
-                {notif.callmebotConfigured ? 'Active' : 'Not set'}
+          {/* Option 1: Free Phone Push via ntfy */}
+          <div className="rounded-2xl bg-[#FFF8EB] border border-[#F0D5A0] p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-sm text-[#7A4B00]">Option 1: ntfy Push (Easiest, 30s)</strong>
+              <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] shrink-0 ${notif.ntfyConfigured ? 'bg-[#D98A00] text-white' : 'bg-white text-[#665448]'}`}>
+                {notif.ntfyConfigured ? 'Active' : 'Not set'}
               </span>
             </div>
-            <ol className="list-decimal list-inside space-y-1 text-[#2F5D3A] leading-relaxed">
-              <li>Visit <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer" className="underline font-semibold">callmebot.com</a> to see their active WhatsApp bot number.</li>
-              <li>Send <code>I allow callmebot to send me messages</code> to that number from <strong>+91 {notif.callmebotPhone?.replace(/^91/, '') || '7387097317'}</strong>.</li>
-              <li>Paste the free API key it replies with below and click Save.</li>
+            <ol className="list-decimal list-inside space-y-1 text-[#7A4B00] leading-relaxed">
+              <li>Install free <strong>ntfy</strong> app (Play Store / App Store) — no signup needed.</li>
+              <li>Click <strong>Generate</strong> below, copy the secret topic, and tap <strong>+</strong> in the ntfy app to subscribe to it.</li>
+              <li>Click <strong>Save Alert Settings Securely</strong> → <strong>Send Test Alert</strong>.</li>
             </ol>
-            <input
-              placeholder="Your WhatsApp No (e.g. 917387097317)"
-              value={notifForm.callmebot_phone}
-              onChange={(e) => setNotifForm({ ...notifForm, callmebot_phone: e.target.value })}
-              className="w-full rounded-xl border border-[#CBE6D0] bg-white px-3 py-2 text-xs"
-            />
-            <input
-              type="password"
-              placeholder={notif.callmebotConfigured ? 'API Key saved (leave blank to keep)' : 'Paste CallMeBot API Key'}
-              value={notifForm.callmebot_api_key}
-              onChange={(e) => setNotifForm({ ...notifForm, callmebot_api_key: e.target.value })}
-              className="w-full rounded-xl border border-[#CBE6D0] bg-white px-3 py-2 text-xs"
-            />
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                placeholder={notif.ntfyConfigured ? 'Topic saved (leave blank to keep)' : 'e.g. ekta-orders-x9k2p4'}
+                value={notifForm.ntfy_topic}
+                onChange={(e) => setNotifForm({ ...notifForm, ntfy_topic: e.target.value })}
+                className="flex-1 min-w-0 rounded-xl border border-[#F0D5A0] bg-white px-3 py-2 text-xs font-mono"
+              />
+              {notifForm.ntfy_topic && (
+                <button
+                  type="button"
+                  title="Copy topic"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(notifForm.ntfy_topic);
+                    toast('Topic copied! Paste it into the ntfy app.');
+                  }}
+                  className="shrink-0 rounded-xl border border-[#F0D5A0] bg-white px-2.5 text-[#7A4B00] hover:bg-[#FDF0D5] cursor-pointer"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const rand = crypto.randomUUID().replace(/-/g, '').slice(0, 10);
+                setNotifForm((f) => ({ ...f, ntfy_topic: `ekta-orders-${rand}` }));
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#7A4B00] text-white px-3 py-1.5 text-[11px] font-semibold cursor-pointer"
+            >
+              <RefreshCw className="h-3 w-3" /> Generate Private Topic
+            </button>
+            <p className="text-[10px] text-[#8C6220] leading-snug">
+              Keep this topic private — anyone who knows it can subscribe to it on ntfy.sh. Tapping an alert opens <code>/admin</code> directly.
+            </p>
           </div>
 
           {/* Option 2: Official Free Telegram Bot */}
           <div className="rounded-2xl bg-[#F4F8FC] border border-[#CFE0F0] p-4 space-y-3 text-xs">
-            <div className="flex items-center justify-between">
-              <strong className="text-sm text-[#1E4F78]">Option 2: Free Telegram Bot (Official & Unlimited)</strong>
-              <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${notif.telegramConfigured ? 'bg-[#0088CC] text-white' : 'bg-white text-[#665448]'}`}>
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-sm text-[#1E4F78]">Option 2: Telegram Bot (Official)</strong>
+              <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] shrink-0 ${notif.telegramConfigured ? 'bg-[#0088CC] text-white' : 'bg-white text-[#665448]'}`}>
                 {notif.telegramConfigured ? 'Active' : 'Not set'}
               </span>
             </div>
@@ -230,7 +252,35 @@ export function AdminSettings() {
             />
           </div>
 
-          <div className="md:col-span-2 flex justify-end">
+          {/* Option 3: CallMeBot Free WhatsApp */}
+          <div className="rounded-2xl bg-[#F4FAF5] border border-[#CBE6D0] p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-sm text-[#1E5B2D]">Option 3: WhatsApp (CallMeBot)</strong>
+              <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] shrink-0 ${notif.callmebotConfigured ? 'bg-[#25D366] text-white' : 'bg-white text-[#665448]'}`}>
+                {notif.callmebotConfigured ? 'Active' : 'Not set'}
+              </span>
+            </div>
+            <ol className="list-decimal list-inside space-y-1 text-[#2F5D3A] leading-relaxed">
+              <li>Visit <a href="https://www.callmebot.com/blog/free-api-whatsapp-messages/" target="_blank" rel="noreferrer" className="underline font-semibold">callmebot.com</a> to see their active WhatsApp bot number.</li>
+              <li>Send <code>I allow callmebot to send me messages</code> to that number from <strong>+91 {notif.callmebotPhone?.replace(/^91/, '') || '7387097317'}</strong>.</li>
+              <li>Paste the free API key it replies with below and click Save.</li>
+            </ol>
+            <input
+              placeholder="Your WhatsApp No (e.g. 917387097317)"
+              value={notifForm.callmebot_phone}
+              onChange={(e) => setNotifForm({ ...notifForm, callmebot_phone: e.target.value })}
+              className="w-full rounded-xl border border-[#CBE6D0] bg-white px-3 py-2 text-xs"
+            />
+            <input
+              type="password"
+              placeholder={notif.callmebotConfigured ? 'API Key saved (leave blank to keep)' : 'Paste CallMeBot API Key'}
+              value={notifForm.callmebot_api_key}
+              onChange={(e) => setNotifForm({ ...notifForm, callmebot_api_key: e.target.value })}
+              className="w-full rounded-xl border border-[#CBE6D0] bg-white px-3 py-2 text-xs"
+            />
+          </div>
+
+          <div className="md:col-span-3 flex justify-end">
             <button type="submit" className="rounded-full bg-[#C8372D] text-white px-6 py-2.5 text-xs font-semibold cursor-pointer">
               Save Alert Settings Securely
             </button>
