@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Archive, Copy, Download, Edit3, Plus, Search, Trash2, X } from 'lucide-react';
+import { Archive, Copy, Download, Edit3, MessageCircle, Plus, Search, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { formatINR, rupeesToPaise, paiseToRupees } from '../shared/money';
 import { ORDER_STATUS_META } from '../shared/constants';
+import { buildWhatsAppUrl } from '../shared/whatsapp';
 import { useStore } from '../context/StoreContext';
 import type { Category, OrderStatus, Product } from '../shared/types';
 
@@ -97,8 +98,33 @@ export function AdminOrders() {
               </div>
               <button onClick={() => setSelected(null)} className="p-1.5 cursor-pointer"><X className="h-5 w-5" /></button>
             </div>
-            <div className="text-xs bg-[#FAF5EB] p-3.5 rounded-xl">
-              <strong>Shipping Address:</strong> {selected.shipping_address_line1} {selected.shipping_address_line2 || ''}, {selected.city}, {selected.state} – {selected.pincode}
+            <div className="text-xs bg-[#FAF5EB] p-3.5 rounded-xl space-y-2">
+              <div><strong>Shipping Address:</strong> {selected.shipping_address_line1} {selected.shipping_address_line2 || ''}, {selected.city}, {selected.state} – {selected.pincode}</div>
+              {(() => {
+                const waUrl = buildWhatsAppUrl(
+                  selected.customer_phone,
+                  [
+                    `Hello ${selected.customer_name}, update on your Ekta Food Products order ${selected.order_number}:`,
+                    `Status: ${ORDER_STATUS_META[selected.status as OrderStatus]?.label || selected.status}`,
+                    `Total: ${formatINR(selected.total_paise)}`,
+                    selected.courier_name ? `Courier: ${selected.courier_name}` : '',
+                    selected.tracking_number ? `Tracking No: ${selected.tracking_number}` : '',
+                    selected.tracking_url ? `Track here: ${selected.tracking_url}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join('\n')
+                );
+                return waUrl ? (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white px-3.5 py-1.5 text-[11px] font-semibold"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" /> Message Customer on WhatsApp
+                  </a>
+                ) : null;
+              })()}
             </div>
             <div className="divide-y divide-[#F0E6D7] text-sm">
               {selected.items?.map((it: any) => (

@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Heart,
   Menu,
+  MessageCircle,
   Minus,
   Plus,
   Search,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { discountPercent, formatINR } from '../shared/money';
+import { buildWhatsAppUrl } from '../shared/whatsapp';
 import { trackEvent } from '../lib/api';
 
 function QuickViewModal() {
@@ -532,6 +534,23 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
 
       <MiniCartDrawer />
       <QuickViewModal />
+      {(() => {
+        const waUrl = buildWhatsAppUrl(
+          settings.whatsapp,
+          `Hello ${settings.businessName}! I have a question about your pasta products.`
+        );
+        return waUrl ? (
+          <a
+            href={waUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Chat on WhatsApp"
+            className="no-print fixed bottom-5 left-5 z-40 h-12 w-12 rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white shadow-lg flex items-center justify-center transition-transform hover:scale-105"
+          >
+            <MessageCircle className="h-6 w-6" />
+          </a>
+        ) : null;
+      })()}
     </div>
   );
 }

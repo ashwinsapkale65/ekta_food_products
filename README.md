@@ -112,7 +112,16 @@ npm run db:migrate:remote
 npm run db:seed:remote
 ```
 
-### 3. Configure Secrets (Never Commit to Git!)
+### 3. Configure Secrets (100% Optional — Launch Works Without Any Secrets!)
+
+You do **not** need Razorpay, webhooks, Turnstile, Resend, or WhatsApp Cloud API secrets to launch and take real orders:
+- Orders go straight into **Admin → Orders** using Cash on Delivery / Pay on Delivery.
+- Just enter your plain WhatsApp phone number in **Admin → Settings** to enable:
+  - A one-click **"Send Order on WhatsApp"** button on Order Confirmation.
+  - A one-click **"Message Customer on WhatsApp"** button inside **Admin → Orders**.
+  - A floating WhatsApp chat button for customers.
+
+Only set the secrets below later if you decide to add automated integrations:
 
 ```bash
 # Optional: protect /admin/setup before first Super Admin creation

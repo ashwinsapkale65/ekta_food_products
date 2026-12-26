@@ -5,6 +5,7 @@ import {
   Bookmark,
   CheckCircle2,
   CreditCard,
+  MessageCircle,
   Minus,
   Plus,
   Printer,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../shared/money';
+import { buildWhatsAppUrl } from '../shared/whatsapp';
 import { INDIAN_STATES } from '../shared/constants';
 import { api, trackEvent } from '../lib/api';
 import type { OrderRecord, Product } from '../shared/types';
@@ -316,7 +318,7 @@ export function CheckoutPage() {
                 </div>
               </label>
             )}
-            {payments.razorpayEnabled ? (
+            {payments.razorpayEnabled && (
               <label className={`flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer ${form.payment_method === 'razorpay' ? 'border-[var(--ekta-primary)] bg-[#FDF5F3]' : 'border-[var(--ekta-border)]'}`}>
                 <input type="radio" name="pay" checked={form.payment_method === 'razorpay'} onChange={() => setForm({ ...form, payment_method: 'razorpay' })} className="accent-[#C8372D]" />
                 <CreditCard className="h-5 w-5 text-[var(--ekta-secondary)]" />
@@ -325,9 +327,13 @@ export function CheckoutPage() {
                   <div className="text-xs text-[var(--ekta-muted)]">Secure server-verified payment via Razorpay.</div>
                 </div>
               </label>
-            ) : (
-              <div className="p-4 rounded-2xl border border-dashed border-[var(--ekta-border)] text-xs text-[var(--ekta-muted)]">
-                Online payments (UPI / Cards via Razorpay) are currently disabled until gateway keys are configured in Cloudflare secrets. Cash on Delivery is active!
+            )}
+            {!payments.razorpayEnabled && (
+              <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#F4F8F2] border border-[#D4E5CE] text-xs text-[#2F5D3A]">
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                <div>
+                  <strong>Simple ordering:</strong> Your order goes straight to our team in real time. No online card payment is required right now — pay on delivery or coordinate directly on WhatsApp after placing your order.
+                </div>
               </div>
             )}
           </div>
@@ -384,6 +390,24 @@ export function OrderConfirmationPage() {
       .catch(() => {});
   }, [orderNumber, email]);
 
+  const whatsappOrderUrl = buildWhatsAppUrl(
+    settings.whatsapp,
+    order
+      ? [
+          `Hello ${settings.businessName}! I just placed an order:`,
+          `Order No: ${order.order_number}`,
+          `Name: ${order.customer_name || ''}`,
+          ...(order.items || []).map((it) => `• ${it.product_name_snapshot} (${it.variant_label_snapshot}) × ${it.quantity}`),
+          `Total: ${formatINR(order.total_paise, settings.currencySymbol)} (${order.payment_method.toUpperCase()})`,
+          order.shipping_address_line1
+            ? `Address: ${order.shipping_address_line1}, ${order.city}, ${order.state} - ${order.pincode}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : `Hello ${settings.businessName}! I just placed order ${orderNumber}.`
+  );
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
       <div className="surface-card p-8 sm:p-12 text-center">
@@ -423,6 +447,16 @@ export function OrderConfirmationPage() {
         )}
 
         <div className="no-print mt-8 flex flex-wrap justify-center gap-3">
+          {whatsappOrderUrl && (
+            <a
+              href={whatsappOrderUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-[#25D366] hover:bg-[#1FB858] text-white px-6 py-2.5 text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-colors"
+            >
+              <MessageCircle className="h-4 w-4" /> Send Order on WhatsApp
+            </a>
+          )}
           <button onClick={() => window.print()} className="btn-outline-brand px-5 py-2.5 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer">
             <Printer className="h-4 w-4" /> Print Invoice
           </button>

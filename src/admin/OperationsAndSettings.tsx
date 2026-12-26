@@ -24,8 +24,13 @@ export function AdminSettings() {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-[#E6DAC6] p-5">
-        <h3 className="font-display text-lg font-bold mb-3">Cloudflare Secrets & Integration Status</h3>
+      <div className="bg-white rounded-2xl border border-[#E6DAC6] p-5 space-y-3">
+        <div>
+          <h3 className="font-display text-lg font-bold">Optional Integrations (Not Required to Run)</h3>
+          <p className="text-xs text-[#665448] mt-0.5">
+            Your store works 100% right now with direct orders, Cash on Delivery, Admin order management, and click-to-chat WhatsApp using just your phone number below. None of the secrets below are required to launch.
+          </p>
+        </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           {[
             ['Razorpay API', envStatus.razorpayConfigured],
@@ -35,8 +40,11 @@ export function AdminSettings() {
             ['WhatsApp Cloud API', envStatus.whatsappConfigured],
           ].map(([label, ok]) => (
             <div key={String(label)} className={`rounded-xl p-3 border flex items-center gap-2 ${ok ? 'bg-[#E8F3EA] border-[#B6DBBC] text-[#275A2D]' : 'bg-[#FAF5EB] border-[#E6DAC6] text-[#665448]'}`}>
-              {ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
-              <span className="font-semibold">{label}</span>
+              {ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0 opacity-60" />}
+              <div>
+                <div className="font-semibold">{label}</div>
+                <div className="text-[10px] opacity-75">{ok ? 'Configured' : 'Optional / Off'}</div>
+              </div>
             </div>
           ))}
         </div>
@@ -60,7 +68,7 @@ export function AdminSettings() {
             ['businessName', 'Business Name'],
             ['legalName', 'Legal Entity Name'],
             ['phone', 'Contact Phone'],
-            ['whatsapp', 'WhatsApp Number'],
+            ['whatsapp', 'WhatsApp Number (click-to-chat, no API needed)'],
             ['email', 'Support Email'],
             ['businessHours', 'Business Hours'],
             ['address', 'Business Address'],
