@@ -461,16 +461,34 @@ publicRoutes.post('/analytics/event', async (c) => {
   return c.json({ ok: true });
 });
 
-// Serve uploaded media assets from R2
+// Serve uploaded media assets from R2 (or D1 fallback when R2 is not yet enabled)
 publicRoutes.get('/media/*', async (c) => {
   const key = c.req.path.replace(/^\/api\/media\//, '');
   if (!key || key.includes('..')) return c.json({ error: 'Invalid media key' }, 400);
-  const object = await c.env.MEDIA.get(key);
-  if (!object) return c.json({ error: 'Media not found' }, 404);
 
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  headers.set('ETag', object.httpEtag);
-  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-  return new Response(object.body, { headers });
+  if (c.env.MEDIA) {
+    const object = await c.env.MEDIA.get(key);
+    if (object) {
+      const headers = new Headers();
+      object.writeHttpMetadata(headers);
+      headers.set('ETag', object.httpEtag);
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      return new Response(object.body, { headers });
+    }
+  }
+
+  const blob = await c.env.DB.prepare('SELECT mime_type, data_base64 FROM media_blobs WHERE object_key = ?')
+    .bind(key)
+    .first<{ mime_type: string; data_base64: string }>();
+  if (!blob) return c.json({ error: 'Media not found' }, 404);
+
+  const binary = atob(blob.data_base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Response(bytes, {
+    headers: {
+      'Content-Type': blob.mime_type,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
+  });
 });

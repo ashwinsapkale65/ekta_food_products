@@ -27,27 +27,29 @@
   },
   "vars": {
     "APP_ENV": "production",
-    "SITE_URL": "https://ektafoodproducts.com",
+    "SITE_URL": "https://ekta-food-products.kolidevelopers.workers.dev",
     "STORE_NAME": "Ekta Food Products"
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "ekta-food-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "816d6794-e83b-42ca-b0a5-aad3828fde03",
       "migrations_dir": "./migrations"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "MEDIA",
-      "bucket_name": "ekta-food-media"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "CACHE",
-      "id": "00000000000000000000000000000000"
+      "id": "dce9dded02c849b68b0b7e67e506787a"
     }
   ]
+  // Optional: enable R2 in Cloudflare Dashboard, create bucket "ekta-food-media",
+  // and uncomment below to store large uploaded media in R2 instead of D1 fallback:
+  // ,"r2_buckets": [
+  //   {
+  //     "binding": "MEDIA",
+  //     "bucket_name": "ekta-food-media"
+  //   }
+  // ]
 }

@@ -291,14 +291,35 @@ adminCmsRoutes.post('/media/upload', requireAdmin('content.manage'), async (c) =
   if (!ALLOWED_MIME_TYPES.has(file.type)) {
     return c.json({ error: 'Unsupported file type. Upload JPEG, PNG, WebP, GIF, or SVG images.' }, 400);
   }
-  if (file.size > MAX_UPLOAD_BYTES) {
-    return c.json({ error: 'File is too large. Maximum allowed size is 5 MB.' }, 400);
+  const maxBytes = c.env.MEDIA ? MAX_UPLOAD_BYTES : 700 * 1024;
+  if (file.size > maxBytes) {
+    return c.json(
+      {
+        error: c.env.MEDIA
+          ? 'File is too large. Maximum allowed size is 5 MB.'
+          : 'Without R2 enabled yet, maximum upload size is 700 KB. Enable R2 in Cloudflare Dashboard for 5 MB uploads.',
+      },
+      400
+    );
   }
 
   const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
   const safeName = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
   const key = `${folder}/${safeName}`;
-  await c.env.MEDIA.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+  if (c.env.MEDIA) {
+    await c.env.MEDIA.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+  } else {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let bin = '';
+    const chunk = 8192;
+    for (let i = 0; i < buf.length; i += chunk) {
+      bin += String.fromCharCode(...buf.subarray(i, i + chunk));
+    }
+    const base64 = btoa(bin);
+    await c.env.DB.prepare('INSERT INTO media_blobs (object_key, mime_type, data_base64) VALUES (?, ?, ?)')
+      .bind(key, file.type, base64)
+      .run();
+  }
   const publicUrl = `/api/media/${key}`;
 
   const ins = await c.env.DB.prepare(
@@ -327,8 +348,13 @@ adminCmsRoutes.delete('/media/:id', requireAdmin('content.manage'), async (c) =>
   if (inUse) {
     return c.json({ error: 'This image is currently used by a product. Remove it from the product before deleting.' }, 409);
   }
-  await c.env.MEDIA.delete(asset.object_key).catch(() => undefined);
-  await c.env.DB.prepare('DELETE FROM media_assets WHERE id = ?').bind(id).run();
+  if (c.env.MEDIA) {
+    await c.env.MEDIA.delete(asset.object_key).catch(() => undefined);
+  }
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM media_blobs WHERE object_key = ?').bind(asset.object_key),
+    c.env.DB.prepare('DELETE FROM media_assets WHERE id = ?').bind(id),
+  ]);
   return c.json({ ok: true });
 });
 

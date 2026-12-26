@@ -1,6 +1,7 @@
 import type { AdminUser, CustomerUser } from '../shared/types';
 
 export type WorkerBindings = Env & {
+  MEDIA?: R2Bucket;
   ADMIN_SETUP_TOKEN?: string;
   RAZORPAY_KEY_ID?: string;
   RAZORPAY_KEY_SECRET?: string;
