@@ -288,6 +288,7 @@ export async function getProducts(
 
   if (!opts.includeHidden) {
     where.push('p.is_visible = 1');
+    where.push('(p.product_line_id IS NULL OR pl.is_visible = 1)');
     where.push("(p.publish_at IS NULL OR p.publish_at <= datetime('now'))");
   }
   if (opts.categorySlug) {
@@ -365,7 +366,10 @@ export async function getProducts(
 export async function getCategories(db: D1Database, includeHidden = false, lineSlug?: string): Promise<Category[]> {
   const conds: string[] = [];
   const binds: string[] = [];
-  if (!includeHidden) conds.push('c.is_visible = 1');
+  if (!includeHidden) {
+    conds.push('c.is_visible = 1');
+    conds.push('(c.product_line_id IS NULL OR pl.is_visible = 1)');
+  }
   if (lineSlug) {
     conds.push('pl.slug = ?');
     binds.push(lineSlug);
@@ -449,6 +453,10 @@ export async function getRecipeBySlug(db: D1Database, slug: string): Promise<Rec
 }
 
 export async function getPastaMoods(db: D1Database, includeHidden = false): Promise<PastaMood[]> {
+  if (!includeHidden) {
+    const pastaLine = await db.prepare("SELECT is_visible FROM product_lines WHERE slug = 'pasta'").first<{ is_visible: number }>();
+    if (pastaLine && Number(pastaLine.is_visible) === 0) return [];
+  }
   const moodsRes = await db
     .prepare(`SELECT * FROM pasta_moods ${includeHidden ? '' : 'WHERE is_visible = 1'} ORDER BY display_order ASC, id ASC`)
     .all<Record<string, unknown>>();

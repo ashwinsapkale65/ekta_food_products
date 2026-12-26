@@ -231,20 +231,25 @@ function ProductLinesSection({ section }: { section: PageSection }) {
 }
 
 function CategoriesSection({ section }: { section: PageSection }) {
-  const { categories } = useStore();
+  const { categories, productLines } = useStore();
+  const pastaVisible = productLines.some((l) => l.slug === 'pasta');
   const cfg = section.config as { eyebrow?: string; subtitle?: string; limit?: number };
   const list = categories.slice(0, Number(cfg.limit || 12));
+  if (list.length === 0) return null;
+  const heading = !pastaVisible && /pasta/i.test(section.title) ? 'Browse Categories' : section.title;
+  const eyebrow = !pastaVisible && /shape/i.test(cfg.eyebrow || '') ? 'Categories' : (cfg.eyebrow || 'Categories');
+  const subtitle = !pastaVisible && /pasta|shape|sauce/i.test(cfg.subtitle || '') ? 'Explore our currently available packs and seasonings.' : cfg.subtitle;
 
   return (
     <section id="collection" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-22">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--ekta-primary)]">{cfg.eyebrow || 'Our Shapes'}</p>
-          <h2 className="font-display text-3xl sm:text-5xl font-bold mt-2 tracking-tight">{section.title}</h2>
-          {cfg.subtitle && <p className="text-[var(--ekta-muted)] mt-2 max-w-2xl">{cfg.subtitle}</p>}
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--ekta-primary)]">{eyebrow}</p>
+          <h2 className="font-display text-3xl sm:text-5xl font-bold mt-2 tracking-tight">{heading}</h2>
+          {subtitle && <p className="text-[var(--ekta-muted)] mt-2 max-w-2xl">{subtitle}</p>}
         </div>
         <Link to="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ekta-primary)] hover:underline shrink-0">
-          View All Shapes <ArrowRight className="h-4 w-4" />
+          {pastaVisible ? 'View All Shapes' : 'View All'} <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
@@ -470,7 +475,8 @@ export function CmsSectionRenderer({
   products: Product[];
   recipes: RecipeSummary[];
 }) {
-  const { settings } = useStore();
+  const { settings, productLines } = useStore();
+  const pastaVisible = productLines.some((l) => l.slug === 'pasta');
   const cfg = section.config as Record<string, any>;
 
   switch (section.section_type) {
@@ -484,7 +490,7 @@ export function CmsSectionRenderer({
       return <CategoriesSection section={section} />;
 
     case 'mood_finder':
-      return <MoodFinderSection section={section} />;
+      return pastaVisible ? <MoodFinderSection section={section} /> : null;
 
     case 'bestsellers':
     case 'new_arrivals':
@@ -497,13 +503,15 @@ export function CmsSectionRenderer({
           ? products.filter((p) => p.is_new_arrival === 1).slice(0, limit)
           : products.slice(0, limit);
       const display = list.length > 0 ? list : products.slice(0, limit);
+      if (display.length === 0) return null;
+      const cleanSub = !pastaVisible && /pasta/i.test(cfg.subtitle || '') ? 'Popular favorites ready to ship today.' : cfg.subtitle;
       return (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--ekta-primary)]">{cfg.eyebrow || 'Curated'}</p>
               <h2 className="font-display text-3xl sm:text-5xl font-bold mt-2 tracking-tight">{section.title}</h2>
-              {cfg.subtitle && <p className="text-[var(--ekta-muted)] mt-2 max-w-2xl">{cfg.subtitle}</p>}
+              {cleanSub && <p className="text-[var(--ekta-muted)] mt-2 max-w-2xl">{cleanSub}</p>}
             </div>
             <Link to={cfg.ctaUrl || '/shop'} className="btn-outline-brand px-5 py-2.5 text-sm font-semibold shrink-0 inline-flex items-center gap-1.5">
               {cfg.ctaLabel || 'Shop All'} <ArrowRight className="h-4 w-4" />
@@ -520,6 +528,7 @@ export function CmsSectionRenderer({
 
     case 'story':
     case 'image_text': {
+      if (!pastaVisible && /pasta/i.test(section.title || '')) return null;
       const steps = (cfg.steps as Array<{ number: string; title: string; description: string }>) || [];
       return (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
@@ -557,6 +566,7 @@ export function CmsSectionRenderer({
     case 'recipes': {
       const limit = Number(cfg.limit || 6);
       const list = recipes.slice(0, limit);
+      if (!pastaVisible || list.length === 0) return null;
       return (
         <section className="py-16 bg-[#FFFDF9] border-y border-[var(--ekta-border)]">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -598,6 +608,7 @@ export function CmsSectionRenderer({
 
     case 'promo_banner':
     case 'countdown':
+      if (!pastaVisible && /pasta/i.test(`${section.title || ''} ${cfg.description || ''}`)) return null;
       return (
         <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
           <div

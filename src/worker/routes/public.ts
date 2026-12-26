@@ -118,7 +118,9 @@ publicRoutes.get('/products/:slug', async (c) => {
     `SELECT p.*, c.name as category_name, c.slug as category_slug
      FROM products p
      LEFT JOIN categories c ON c.id = p.category_id
-     WHERE p.slug = ? AND p.is_visible = 1 AND p.is_archived = 0`
+     LEFT JOIN product_lines pl ON pl.id = p.product_line_id
+     WHERE p.slug = ? AND p.is_visible = 1 AND p.is_archived = 0
+       AND (p.product_line_id IS NULL OR pl.is_visible = 1)`
   )
     .bind(slug)
     .first<Record<string, unknown>>();
@@ -137,7 +139,9 @@ publicRoutes.get('/products/:slug', async (c) => {
     c.env.DB.prepare(
       `SELECT p.*, c.name as category_name, c.slug as category_slug
        FROM products p LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN product_lines pl ON pl.id = p.product_line_id
        WHERE p.id != ? AND p.is_visible = 1 AND p.is_archived = 0
+         AND (p.product_line_id IS NULL OR pl.is_visible = 1)
          AND (p.id IN (SELECT related_product_id FROM related_products WHERE product_id = ?) OR p.category_id = ? OR p.is_bestseller = 1)
        ORDER BY CASE WHEN p.id IN (SELECT related_product_id FROM related_products WHERE product_id = ?) THEN 0 WHEN p.category_id = ? THEN 1 ELSE 2 END
        LIMIT 4`
@@ -225,6 +229,8 @@ publicRoutes.post('/products/:slug/reviews', optionalCustomer, async (c) => {
 
 // Recipes
 publicRoutes.get('/recipes', async (c) => {
+  const pastaLine = await c.env.DB.prepare("SELECT is_visible FROM product_lines WHERE slug = 'pasta'").first<{ is_visible: number }>();
+  if (pastaLine && Number(pastaLine.is_visible) === 0) return c.json({ recipes: [] });
   const recipes = await getRecipes(c.env.DB, {
     featured: c.req.query('featured') === '1',
     limit: c.req.query('limit') ? Number(c.req.query('limit')) : 50,
