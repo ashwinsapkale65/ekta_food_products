@@ -27,7 +27,7 @@
   },
   "vars": {
     "APP_ENV": "production",
-    "SITE_URL": "https://ekta-food-products.kolidevelopers.workers.dev",
+    "SITE_URL": "https://ektafoodproducts.com",
     "STORE_NAME": "Ekta Food Products"
   },
   "d1_databases": [
