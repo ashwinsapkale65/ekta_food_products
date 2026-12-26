@@ -34,6 +34,11 @@ body {
   font-family: var(--ekta-font-display);
 }
 
+/* Keep the bowl in view when the banner is cropped for cards and phones. */
+img[src="/images/popcorn-banner-v2.webp"] {
+  object-position: 65% center;
+}
+
 .font-mono-num {
   font-family: var(--ekta-font-mono);
   font-variant-numeric: tabular-nums;

@@ -57,6 +57,8 @@ export function ProductLinePage() {
   }
 
   const visibleProducts = activeCat ? products.filter((p) => p.category_slug === activeCat) : products;
+  const heroImage = line.hero_image_url || line.card_image_url || '/images/hero-pasta-feast.jpg';
+  const isPopcornBanner = heroImage === '/images/popcorn-banner-v2.webp';
 
   return (
     <div style={{ backgroundColor: line.bg_color || 'var(--ekta-bg)' }}>
@@ -94,11 +96,13 @@ export function ProductLinePage() {
       <section className="relative overflow-hidden bg-[#1F1612] text-[#FAF5EB]">
         <div className="relative min-h-[380px] sm:min-h-[440px] flex items-center">
           <img
-            src={line.hero_image_url || line.card_image_url || '/images/hero-pasta-feast.jpg'}
+            src={heroImage}
             alt={line.name}
             className="absolute inset-0 w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#1A120E]/90 via-[#1A120E]/60 to-[#1A120E]/20" />
+          <div className={`absolute inset-0 bg-gradient-to-r ${isPopcornBanner
+            ? 'from-[#240908]/90 via-[#310906]/70 to-[#310906]/50 lg:via-[#310906]/45 lg:to-transparent'
+            : 'from-[#1A120E]/90 via-[#1A120E]/60 to-[#1A120E]/20'}`} />
           <div className="relative z-10 mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white"
@@ -107,7 +111,7 @@ export function ProductLinePage() {
               <Sparkles className="h-3.5 w-3.5" />
               {line.coming_soon === 1 ? `${line.name} — Coming Soon` : `Ekta ${line.name} Store`}
             </span>
-            <h1 className="font-display text-4xl sm:text-6xl font-bold mt-4 leading-tight">
+            <h1 className={`font-display text-4xl sm:text-6xl font-bold mt-4 leading-tight ${isPopcornBanner ? 'max-w-2xl text-balance' : ''}`}>
               {line.tagline || `Discover Ekta ${line.name}`}
             </h1>
             {line.description && (
