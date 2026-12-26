@@ -287,6 +287,8 @@ export function AdminThemeCustomizer() {
   const { toast, refreshBootstrap } = useStore();
   const [theme, setTheme] = useState<ThemeConfig | null>(null);
   const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [uploadingField, setUploadingField] = useState<'logoUrl' | 'faviconUrl' | null>(null);
+  const [previewKey, setPreviewKey] = useState(0);
 
   useEffect(() => {
     api<{ draft: ThemeConfig }>('/api/admin/cms/theme').then((d) => setTheme(d.draft));
@@ -294,9 +296,33 @@ export function AdminThemeCustomizer() {
 
   if (!theme) return <div className="h-64 rounded-2xl bg-white/70 animate-pulse" />;
 
+  const uploadBrandImage = async (field: 'logoUrl' | 'faviconUrl', file: File) => {
+    setUploadingField(field);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'branding');
+      const res = await api<{ asset: { public_url: string } }>('/api/admin/cms/media/upload', {
+        method: 'POST',
+        body: fd,
+      });
+      const next = { ...theme, [field]: res.asset.public_url };
+      setTheme(next);
+      // Save draft immediately so preview updates right away
+      await api('/api/admin/cms/theme', { method: 'PUT', body: JSON.stringify({ theme: next, publish: false }) });
+      setPreviewKey((k) => k + 1);
+      toast(`${field === 'logoUrl' ? 'Logo' : 'Favicon'} uploaded! Click Publish to make it live.`);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Upload failed', 'error');
+    } finally {
+      setUploadingField(null);
+    }
+  };
+
   const save = async (publish: boolean) => {
     await api('/api/admin/cms/theme', { method: 'PUT', body: JSON.stringify({ theme, publish }) });
-    toast(publish ? 'Theme published live!' : 'Theme draft saved.');
+    setPreviewKey((k) => k + 1);
+    toast(publish ? 'Theme & logo published live!' : 'Theme draft saved.');
     if (publish) await refreshBootstrap(false);
   };
 
@@ -310,6 +336,70 @@ export function AdminThemeCustomizer() {
             <button onClick={() => save(true)} className="rounded-full bg-[#C8372D] text-white px-4 py-1.5 text-xs font-semibold cursor-pointer">Publish</button>
           </div>
         </div>
+
+        {/* Brand Logo & Favicon Upload */}
+        <div className="rounded-2xl bg-[#FAF5EB] border border-[#E6DAC6] p-3.5 space-y-3 text-xs">
+          <div className="font-bold uppercase tracking-wider text-[10px] text-[#665448]">Website Logo & Browser Icon</div>
+          <div className="space-y-1.5">
+            <div className="font-semibold">Website Logo</div>
+            <div className="flex items-center gap-2.5">
+              <div className="h-12 w-12 rounded-xl overflow-hidden bg-white border border-[#E6DAC6] flex items-center justify-center shrink-0 p-1">
+                <img src={theme.logoUrl || '/favicon.svg'} alt="Current logo" className="max-h-full max-w-full object-contain" />
+              </div>
+              <input
+                value={theme.logoUrl || ''}
+                onChange={(e) => setTheme({ ...theme, logoUrl: e.target.value })}
+                placeholder="/favicon.svg or uploaded URL"
+                className="flex-1 min-w-0 rounded-xl border border-[#E6DAC6] bg-white px-2.5 py-2 font-normal"
+              />
+              <label className="inline-flex items-center gap-1 rounded-xl bg-[#241A15] text-white px-3 py-2 font-semibold cursor-pointer shrink-0">
+                <Upload className="h-3.5 w-3.5" />
+                {uploadingField === 'logoUrl' ? '…' : 'Upload'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadBrandImage('logoUrl', f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="font-semibold">Favicon (Browser Tab Icon)</div>
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg overflow-hidden bg-white border border-[#E6DAC6] flex items-center justify-center shrink-0 p-1">
+                <img src={theme.faviconUrl || '/favicon.svg'} alt="Favicon" className="max-h-full max-w-full object-contain" />
+              </div>
+              <input
+                value={theme.faviconUrl || ''}
+                onChange={(e) => setTheme({ ...theme, faviconUrl: e.target.value })}
+                placeholder="/favicon.svg or uploaded URL"
+                className="flex-1 min-w-0 rounded-xl border border-[#E6DAC6] bg-white px-2.5 py-1.5 font-normal"
+              />
+              <label className="inline-flex items-center gap-1 rounded-xl border border-[#E6DAC6] bg-white px-3 py-1.5 font-semibold cursor-pointer shrink-0">
+                <Upload className="h-3.5 w-3.5" />
+                {uploadingField === 'faviconUrl' ? '…' : 'Upload'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadBrandImage('faviconUrl', f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+          <p className="text-[10px] text-[#665448]">Upload PNG, JPG, WebP, or SVG (up to 700 KB). Click <strong>Publish</strong> to update the logo live everywhere.</p>
+        </div>
+
         <div className="grid grid-cols-2 gap-3 text-xs">
           <label className="font-semibold">Brand Name<input value={theme.brandName} onChange={(e) => setTheme({ ...theme, brandName: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E6DAC6] px-3 py-2 font-normal" /></label>
           <label className="font-semibold">Tagline<input value={theme.tagline} onChange={(e) => setTheme({ ...theme, tagline: e.target.value })} className="mt-1 w-full rounded-xl border border-[#E6DAC6] px-3 py-2 font-normal" /></label>
@@ -359,8 +449,9 @@ export function AdminThemeCustomizer() {
         </div>
         <div className="flex-1 grid place-items-center bg-[#EFE6D7] rounded-xl p-3 overflow-hidden">
           <iframe
+            key={previewKey}
             title="Theme preview"
-            src="/?preview=1"
+            src={`/?preview=1&t=${previewKey}`}
             className={`h-[560px] bg-white rounded-xl shadow-lg border border-[#D9C8AE] transition-all ${
               viewport === 'mobile' ? 'w-[375px]' : viewport === 'tablet' ? 'w-[768px]' : 'w-full'
             }`}

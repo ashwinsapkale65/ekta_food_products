@@ -77,6 +77,15 @@ function applyThemeCss(theme: ThemeConfig) {
   root.style.setProperty('--ekta-font-display', `"${theme.headingFont}", Georgia, serif`);
   root.style.setProperty('--ekta-font-body', `"${theme.bodyFont}", -apple-system, sans-serif`);
   root.classList.toggle('no-motion', !theme.animationsEnabled);
+  if (theme.faviconUrl) {
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = theme.faviconUrl;
+  }
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
