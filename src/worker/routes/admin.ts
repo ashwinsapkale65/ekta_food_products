@@ -590,19 +590,19 @@ adminRoutes.get('/products/export.csv', requireAdmin('products.view'), async (c)
 const productPayloadSchema = z.object({
   name: z.string().trim().min(2).max(160),
   sku: z.string().trim().min(2).max(60),
-  slug: z.string().trim().optional(),
+  slug: z.string().trim().nullable().optional(),
   product_line_id: z.number().int().nullable().optional(),
   category_id: z.number().int().nullable().optional(),
-  short_description: z.string().max(400).optional(),
-  description: z.string().max(4000).optional(),
-  ingredients: z.string().max(1200).optional(),
+  short_description: z.string().max(400).nullable().optional(),
+  description: z.string().max(4000).nullable().optional(),
+  ingredients: z.string().max(1200).nullable().optional(),
   nutrition: z.record(z.string(), z.union([z.string(), z.number()])).nullable().optional(),
-  allergen_info: z.string().max(500).optional(),
-  cooking_instructions: z.string().max(1500).optional(),
+  allergen_info: z.string().max(500).nullable().optional(),
+  cooking_instructions: z.string().max(1500).nullable().optional(),
   cooking_time_minutes: z.number().int().min(1).max(180).nullable().optional(),
-  storage_instructions: z.string().max(500).optional(),
-  shelf_life: z.string().max(160).optional(),
-  food_labelling_info: z.string().max(500).optional(),
+  storage_instructions: z.string().max(500).nullable().optional(),
+  shelf_life: z.string().max(160).nullable().optional(),
+  food_labelling_info: z.string().max(500).nullable().optional(),
   veg_type: z.enum(['veg', 'non_veg', 'vegan']).default('veg'),
   tax_rate_bps: z.number().int().min(0).max(2800).default(500),
   badges: z.array(z.string()).default([]),
@@ -611,8 +611,8 @@ const productPayloadSchema = z.object({
   is_bestseller: z.boolean().default(false),
   is_new_arrival: z.boolean().default(false),
   is_demo: z.boolean().default(false),
-  seo_title: z.string().max(160).optional(),
-  seo_description: z.string().max(320).optional(),
+  seo_title: z.string().max(160).nullable().optional(),
+  seo_description: z.string().max(320).nullable().optional(),
   variants: z.array(
     z.object({
       id: z.number().int().optional(),
@@ -629,7 +629,7 @@ const productPayloadSchema = z.object({
   images: z.array(
     z.object({
       url: z.string().min(1).max(500),
-      alt_text: z.string().max(200).optional(),
+      alt_text: z.string().max(200).nullable().optional(),
       image_type: z.enum(['primary', 'gallery', 'packaging', 'cooked']).default('gallery'),
     })
   ).default([]),
