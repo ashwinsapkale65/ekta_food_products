@@ -328,28 +328,28 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Header */}
-      <header className="no-print sticky top-0 z-50 border-b border-[var(--ekta-border)]/80 bg-[var(--ekta-bg)]/90 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      <header className="no-print sticky top-0 z-50 border-b border-[var(--ekta-border)]/80 bg-[var(--ekta-bg)]/95 backdrop-blur-md">
+        <div className="mx-auto max-w-7xl px-2.5 sm:px-6 lg:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
             <button
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden h-10 w-10 rounded-full hover:bg-[#EDE2D0] flex items-center justify-center cursor-pointer"
+              className="lg:hidden h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-full hover:bg-[#EDE2D0] flex items-center justify-center cursor-pointer"
               aria-label="Toggle menu"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-              <img src={theme.logoUrl || '/favicon.svg'} alt={theme.brandName} className="h-9 w-9 rounded-xl shadow-sm transition-transform group-hover:scale-105" />
-              <div className="leading-none">
-                <span className="font-display text-lg sm:text-xl font-bold tracking-tight block">{theme.brandName}</span>
-                <span className="hidden sm:block text-[10px] tracking-[0.14em] uppercase text-[var(--ekta-muted)] mt-0.5">
+            <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
+              <img src={theme.logoUrl || '/favicon.svg'} alt={theme.brandName} className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-xl shadow-sm transition-transform group-hover:scale-105" />
+              <div className="leading-none min-w-0">
+                <span className="font-display text-[14px] min-[400px]:text-[16px] sm:text-xl font-bold tracking-tight block truncate">{theme.brandName}</span>
+                <span className="hidden sm:block text-[10px] tracking-[0.14em] uppercase text-[var(--ekta-muted)] mt-0.5 truncate">
                   Every Shape. Every Taste.
                 </span>
               </div>
             </Link>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-6">
+          <nav className="hidden lg:flex items-center gap-6 shrink-0">
             {headerNav.map((item) => (
               <Link
                 key={item.id}
@@ -363,17 +363,17 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
             <button
               onClick={() => setSearchOpen((v) => !v)}
-              className="h-10 w-10 rounded-full hover:bg-[#EDE2D0] flex items-center justify-center transition-colors cursor-pointer"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full hover:bg-[#EDE2D0] flex items-center justify-center transition-colors cursor-pointer"
               aria-label="Search products"
             >
-              <Search className="h-[18px] w-[18px]" />
+              <Search className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
             </button>
             <Link
               to="/wishlist"
-              className="relative h-10 w-10 rounded-full hover:bg-[#EDE2D0] flex items-center justify-center transition-colors"
+              className="hidden sm:flex relative h-10 w-10 rounded-full hover:bg-[#EDE2D0] items-center justify-center transition-colors"
               aria-label="Wishlist"
             >
               <Heart className="h-[18px] w-[18px]" />
@@ -383,17 +383,17 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
             </Link>
             <Link
               to={user ? '/account' : '/login'}
-              className="h-10 w-10 rounded-full hover:bg-[#EDE2D0] flex items-center justify-center transition-colors"
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-full hover:bg-[#EDE2D0] flex items-center justify-center transition-colors"
               aria-label={user ? 'Customer Account' : 'Sign in'}
             >
-              <User className="h-[18px] w-[18px]" />
+              <User className="h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]" />
             </Link>
             <button
               onClick={() => setCartOpen(true)}
-              className="relative btn-brand inline-flex items-center gap-2 h-10 px-3.5 sm:px-4 text-sm font-semibold cursor-pointer"
+              className="relative btn-brand inline-flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:h-10 sm:px-4 text-sm font-semibold cursor-pointer shrink-0"
               aria-label="Open cart"
             >
-              <ShoppingBag className="h-4 w-4" />
+              <ShoppingBag className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Cart</span>
               <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-mono-num leading-none">
                 {cart?.item_count ?? 0}
@@ -441,6 +441,15 @@ export function StorefrontLayout({ children }: { children: React.ReactNode }) {
                 {item.label}
               </Link>
             ))}
+            <Link
+              to="/wishlist"
+              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-base font-medium hover:bg-[#F3E9D8]"
+            >
+              <span className="inline-flex items-center gap-2"><Heart className="h-4 w-4" /> Wishlist</span>
+              {wishlistIds.size > 0 && (
+                <span className="rounded-full bg-[var(--ekta-primary)] text-white px-2 py-0.5 text-xs font-bold">{wishlistIds.size}</span>
+              )}
+            </Link>
             <div className="pt-2 border-t border-[var(--ekta-border)] flex gap-2">
               <Link to={user ? '/account' : '/login'} className="btn-outline-brand flex-1 text-center py-2 text-sm font-semibold">
                 {user ? 'My Account' : 'Sign In'}
