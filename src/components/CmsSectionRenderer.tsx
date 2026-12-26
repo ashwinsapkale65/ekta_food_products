@@ -154,54 +154,77 @@ function HeroSection({ section }: { section: PageSection }) {
 }
 
 function ProductLinesSection({ section }: { section: PageSection }) {
-  const { productLines } = useStore();
+  const { productLines, theme } = useStore();
   const cfg = section.config as { eyebrow?: string; subtitle?: string };
   if (productLines.length === 0) return null;
 
   return (
-    <section id="product-lines" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-16 pb-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-9">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--ekta-primary)]">
-            {cfg.eyebrow || 'Our Food Lines'}
-          </p>
-          <h2 className="font-display text-3xl sm:text-5xl font-bold mt-2 tracking-tight">{section.title}</h2>
-          {cfg.subtitle && <p className="text-[var(--ekta-muted)] mt-2 max-w-2xl">{cfg.subtitle}</p>}
-        </div>
-        <Link to="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ekta-primary)] hover:underline shrink-0">
-          Shop All Products <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
-
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-        {productLines.map((line) => (
+    <section
+      id="product-lines"
+      className="relative overflow-hidden border-b border-[var(--ekta-border)] bg-gradient-to-b from-[#FFFDF9] via-[var(--ekta-bg)] to-[var(--ekta-bg)] pasta-grain"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C8372D]/10 text-[var(--ekta-primary)] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em]">
+              <Sparkles className="h-3.5 w-3.5" />
+              {cfg.eyebrow || theme.brandName}
+            </span>
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-[56px] font-bold mt-3 leading-[1.06] tracking-tight">
+              {section.title}
+            </h1>
+            {cfg.subtitle && (
+              <p className="text-sm sm:text-base text-[var(--ekta-muted)] mt-2.5 leading-relaxed">
+                {cfg.subtitle}
+              </p>
+            )}
+          </div>
           <Link
-            key={line.id}
-            to={`/line/${line.slug}`}
-            className="group relative rounded-[2rem] overflow-hidden border border-[var(--ekta-border)] min-h-[290px] sm:min-h-[330px] flex flex-col justify-end shadow-sm hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
+            to="/shop"
+            className="btn-outline-brand px-5 py-2.5 text-sm font-semibold inline-flex items-center gap-1.5 self-start md:self-auto shrink-0"
           >
-            <img
-              src={line.card_image_url || line.hero_image_url || '/images/cat-combo.jpg'}
-              alt={line.name}
-              loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#1A120E]/92 via-[#1A120E]/40 to-transparent" />
-            <div className="relative z-10 p-6 sm:p-8 text-[#FAF5EB]">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white mb-3"
-                style={{ backgroundColor: line.accent_color }}
-              >
-                {line.coming_soon === 1 ? 'Coming Soon' : `${line.product_count ?? 0} Products`}
-              </span>
-              <h3 className="font-display text-3xl sm:text-4xl font-bold leading-tight">{line.name}</h3>
-              {line.tagline && <p className="text-sm text-[#FAF5EB]/85 mt-1.5 line-clamp-2">{line.tagline}</p>}
-              <div className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#F7DC9F] group-hover:translate-x-1 transition-transform">
-                {line.cta_label || `Explore ${line.name}`} <ArrowRight className="h-4 w-4" />
-              </div>
-            </div>
+            Shop All Products <ArrowRight className="h-4 w-4" />
           </Link>
-        ))}
+        </div>
+
+        <div
+          className={`grid gap-5 sm:gap-6 ${
+            productLines.length === 2
+              ? 'md:grid-cols-2'
+              : 'sm:grid-cols-2 lg:grid-cols-3'
+          }`}
+        >
+          {productLines.map((line) => (
+            <Link
+              key={line.id}
+              to={`/line/${line.slug}`}
+              className="group relative rounded-[2rem] overflow-hidden border border-[var(--ekta-border)] min-h-[280px] sm:min-h-[360px] flex flex-col justify-end shadow-md hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
+            >
+              <img
+                src={line.card_image_url || line.hero_image_url || '/images/cat-combo.jpg'}
+                alt={line.name}
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1A120E]/92 via-[#1A120E]/38 to-[#1A120E]/5" />
+              <div className="relative z-10 p-6 sm:p-9 text-[#FAF5EB]">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm mb-3"
+                  style={{ backgroundColor: line.accent_color }}
+                >
+                  {line.coming_soon === 1 ? 'Coming Soon' : `${line.product_count ?? 0} Products Live`}
+                </span>
+                <h2 className="font-display text-4xl sm:text-5xl font-bold leading-none">{line.name}</h2>
+                {line.tagline && (
+                  <p className="text-sm sm:text-base text-[#FAF5EB]/90 mt-2 max-w-md line-clamp-2">{line.tagline}</p>
+                )}
+                <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#FAF5EB] text-[#241A15] px-5 py-2.5 text-sm font-bold shadow group-hover:gap-3 transition-all">
+                  <span>{line.cta_label || `Enter ${line.name} Store`}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );
